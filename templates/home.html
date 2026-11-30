@@ -1,0 +1,480 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    /* DASHBOARD UMUMIY */
+    .dashboard {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .dashboard-welcome {
+        background: white;
+        padding: 20px 24px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+
+    .dashboard-welcome h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+    }
+
+    .dashboard-welcome p {
+        margin: 0;
+        color: #64748b;
+    }
+
+    /* BO'LIM SARLAVHALARI */
+    .section-title {
+        margin: 0 0 12px;
+        font-size: 19px;
+        color: #1e293b;
+    }
+
+    /* ASOSIY KARTALAR */
+    .main-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
+    .dashboard-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        text-decoration: none;
+        color: #1e293b;
+        box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+        transition: 0.2s;
+        min-height: 145px;
+    }
+
+    .dashboard-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 18px rgba(15,23,42,0.08);
+    }
+
+    .dashboard-card .icon {
+        font-size: 30px;
+        margin-bottom: 12px;
+    }
+
+    .dashboard-card h3 {
+        margin: 0 0 8px;
+        font-size: 17px;
+    }
+
+    .dashboard-card p {
+        margin: 0;
+        color: #64748b;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .dashboard-card .arrow {
+        margin-top: 14px;
+        color: #2563eb;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    /* XIZMATLAR */
+    .services-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    .small-card {
+        background: white;
+        border-radius: 10px;
+        padding: 16px;
+        text-decoration: none;
+        color: #1e293b;
+        box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+        transition: 0.2s;
+    }
+
+    .small-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 14px rgba(15,23,42,0.08);
+    }
+
+    .small-card .icon {
+        font-size: 24px;
+        margin-bottom: 8px;
+    }
+
+    .small-card h3 {
+        margin: 0;
+        font-size: 15px;
+    }
+
+    .small-card p {
+        margin: 7px 0 0;
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.4;
+    }
+
+    /* BEMORLAR */
+    .patients-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    /* BOT SOZLAMALARI */
+    .bot-settings-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        background: white;
+        padding: 18px 22px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+        text-decoration: none;
+        color: #1e293b;
+        transition: 0.2s;
+    }
+
+    .bot-settings-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 14px rgba(15,23,42,0.08);
+    }
+
+    .bot-settings-left {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .bot-settings-icon {
+        font-size: 32px;
+    }
+
+    .bot-settings-card h3 {
+        margin: 0 0 5px;
+        font-size: 17px;
+    }
+
+    .bot-settings-card p {
+        margin: 0;
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .bot-settings-arrow {
+        font-size: 22px;
+        color: #2563eb;
+    }
+
+    /* TABLET */
+    @media (max-width: 1000px) {
+        .main-cards {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .services-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    /* TELEFON */
+    @media (max-width: 650px) {
+        .dashboard-welcome {
+            padding: 16px;
+        }
+
+        .dashboard-welcome h1 {
+            font-size: 21px;
+        }
+
+        .main-cards {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-card {
+            min-height: auto;
+        }
+
+        .services-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .patients-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+
+<div class="dashboard">
+
+    <!-- XUSH KELIBSIZ -->
+    <section class="dashboard-welcome">
+
+        <h1>Platformaga xush kelibsiz! 👋</h1>
+
+        <p>
+            ClinicBot boshqaruv paneli
+        </p>
+
+    </section>
+
+
+    <!-- ASOSIY BO'LIMLAR -->
+    <section>
+
+        <h2 class="section-title">
+            Asosiy bo'limlar
+        </h2>
+
+        <div class="main-cards">
+
+            <!-- PLATFORM ADMIN -->
+            {% if request.session.get("role") == "platform_admin" %}
+
+            <a href="/clinics" class="dashboard-card">
+
+                <div>
+                    <div class="icon">🏥</div>
+
+                    <h3>Klinikalar</h3>
+
+                    <p>
+                        Platformadagi klinikalarni boshqarish
+                    </p>
+                </div>
+
+                <div class="arrow">
+                    Bo'limga o'tish →
+                </div>
+
+            </a>
+
+            {% else %}
+
+            <!-- CLINIC ADMIN -->
+            <a href="/clinic-settings" class="dashboard-card">
+
+                <div>
+                    <div class="icon">⚙️</div>
+
+                    <h3>Klinika sozlamalari</h3>
+
+                    <p>
+                        Klinika ma'lumotlarini boshqarish
+                    </p>
+                </div>
+
+                <div class="arrow">
+                    Bo'limga o'tish →
+                </div>
+
+            </a>
+
+            {% endif %}
+
+
+            <!-- SHIFOKORLAR -->
+            <a href="/doctors" class="dashboard-card">
+
+                <div>
+                    <div class="icon">👨‍⚕️</div>
+
+                    <h3>Shifokorlar</h3>
+
+                    <p>
+                        Shifokorlar ro'yxati va ma'lumotlari
+                    </p>
+                </div>
+
+                <div class="arrow">
+                    Bo'limga o'tish →
+                </div>
+
+            </a>
+
+
+            <!-- MUTAXASSISLIKLAR -->
+            <a href="/specialties" class="dashboard-card">
+
+                <div>
+                    <div class="icon">🩺</div>
+
+                    <h3>Mutaxassisliklar</h3>
+
+                    <p>
+                        Tibbiy yo'nalishlarni boshqarish
+                    </p>
+                </div>
+
+                <div class="arrow">
+                    Bo'limga o'tish →
+                </div>
+
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- KLINIKA VA XIZMATLAR -->
+    <section>
+
+        <h2 class="section-title">
+            Klinika va xizmatlar
+        </h2>
+
+        <div class="services-grid">
+
+
+            <!-- DIAGNOSTIKA -->
+            <a href="/diagnostics" class="small-card">
+
+                <div class="icon">🔬</div>
+
+                <h3>Diagnostika</h3>
+
+                <p>
+                    Diagnostika xizmatlari va narxlari
+                </p>
+
+            </a>
+
+
+            <!-- LABORATORIYA -->
+            <a href="/laboratory" class="small-card">
+
+                <div class="icon">🧪</div>
+
+                <h3>Laboratoriya</h3>
+
+                <p>
+                    Tahlillar va narxlar
+                </p>
+
+            </a>
+
+
+            <!-- MUOLAJALAR -->
+            <a href="/treatment" class="small-card">
+
+                <div class="icon">💊</div>
+
+                <h3>Muolajalar</h3>
+
+                <p>
+                    Muolajalar va xizmatlar
+                </p>
+
+            </a>
+
+
+            <!-- OPERATSIYALAR -->
+            <a href="/operations" class="small-card">
+
+                <div class="icon">🏨</div>
+
+                <h3>Operatsiyalar</h3>
+
+                <p>
+                    Operatsiyalar va narxlar
+                </p>
+
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- BEMORLAR -->
+    <section>
+
+        <h2 class="section-title">
+            Bemorlar
+        </h2>
+
+        <div class="patients-grid">
+
+
+            <!-- BEMORLAR RO'YXATI -->
+            <a href="/patients" class="small-card">
+
+                <div class="icon">👥</div>
+
+                <h3>Bemorlar</h3>
+
+                <p>
+                    Bemorlar ma'lumotlarini boshqarish
+                </p>
+
+            </a>
+
+
+            <!-- TAHLIL NATIJALARI -->
+            <a href="/patient-results" class="small-card">
+
+                <div class="icon">📄</div>
+
+                <h3>Tahlil natijalari</h3>
+
+                <p>
+                    Bemorlarning tahlil natijalari
+                </p>
+
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- BOT SOZLAMALARI -->
+<!--    <section>-->
+
+<!--        <h2 class="section-title">-->
+<!--            Bot boshqaruvi-->
+<!--        </h2>-->
+
+<!--        <a href="/bot-settings" class="bot-settings-card">-->
+
+<!--            <div class="bot-settings-left">-->
+
+<!--                <div class="bot-settings-icon">-->
+<!--                    🤖-->
+<!--                </div>-->
+
+<!--                <div>-->
+
+<!--                    <h3>Bot sozlamalari</h3>-->
+
+<!--                    <p>-->
+<!--                        Telegram botni ulash va barcha sozlamalarni boshqarish-->
+<!--                    </p>-->
+
+<!--                </div>-->
+
+<!--            </div>-->
+
+<!--            <div class="bot-settings-arrow">-->
+<!--                →-->
+<!--            </div>-->
+
+<!--        </a>-->
+
+<!--    </section>-->
+
+</div>
+
+{% endblock %}

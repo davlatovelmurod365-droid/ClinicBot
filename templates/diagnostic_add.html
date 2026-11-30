@@ -1,0 +1,77 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>Yangi diagnostika qo‘shish</h1>
+
+    <form method="post">
+
+        <div class="form-group">
+            <label for="name">Diagnostika nomi:</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="Masalan: Qorin bo‘shlig‘i UTT"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="category">Kategoriya:</label>
+            <input
+                type="text"
+                id="category"
+                name="category"
+                placeholder="Masalan: UTT, EKG, MRT"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="description">Tavsif:</label>
+            <textarea
+                id="description"
+                name="description"
+                placeholder="Diagnostika haqida ma'lumot"
+                rows="4"
+            ></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="price">Narxi (so‘m):</label>
+            <input
+                type="number"
+                id="price"
+                name="price"
+                min="0"
+                step="1000"
+                placeholder="150000"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="preparation">Tayyorgarlik:</label>
+            <textarea
+                id="preparation"
+                name="preparation"
+                placeholder="Bemor tekshiruvdan oldin qanday tayyorlanishi kerak?"
+                rows="4"
+            ></textarea>
+        </div>
+
+        <button type="submit" class="btn">
+            💾 Saqlash
+        </button>
+
+        <a href="/diagnostics" class="btn">
+            Bekor qilish
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

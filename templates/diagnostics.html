@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="table-container">
+
+    <h1>🔬 Diagnostika xizmatlari</h1>
+
+    <div style="margin-bottom: 20px;">
+        <a href="/diagnostics/add" class="btn">
+            ➕ Yangi diagnostika qo'shish
+        </a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Klinika ID</th>
+                <th>Nomi</th>
+                <th>Kategoriya</th>
+                <th>Tavsif</th>
+                <th>Narxi</th>
+                <th>Tayyorgarlik</th>
+                <th>Amallar</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row[0] }}</td>
+                <td>{{ row[1] }}</td>
+                <td>{{ row[2] }}</td>
+                <td>{{ row[3] or "" }}</td>
+                <td>{{ row[4] or "" }}</td>
+                <td>{{ row[5] or 0 }}</td>
+                <td>{{ row[6] or "" }}</td>
+
+                <td>
+                    <a href="/diagnostics/{{ row[0] }}/edit" class="btn">
+                        ✏️ Tahrirlash
+                    </a>
+
+                    <form
+                        method="post"
+                        action="/diagnostics/{{ row[0] }}/delete"
+                        style="display:inline;"
+                        onsubmit="return confirm('Diagnostikani o‘chirishni tasdiqlaysizmi?');"
+                    >
+                        <button type="submit" class="btn">
+                            🗑️ O'chirish
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if rows|length == 0 %}
+        <p style="margin-top: 20px;">
+            Hozircha diagnostika xizmatlari mavjud emas.
+        </p>
+    {% endif %}
+
+</div>
+
+{% endblock %}

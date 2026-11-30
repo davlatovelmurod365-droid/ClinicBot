@@ -1,0 +1,428 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="welcome">
+    <h1>⚙️ Klinika sozlamalari</h1>
+    <p>Klinika ma'lumotlari va Telegram bot menyusini boshqarish</p>
+</section>
+
+
+<!-- ========================= -->
+<!-- KLINIKA MA'LUMOTLARI -->
+<!-- ========================= -->
+
+<section class="welcome" style="margin-top: 25px;">
+    <h2>🏥 Klinika ma'lumotlari</h2>
+    <p>Klinikangizning asosiy ma'lumotlarini tahrirlash</p>
+</section>
+
+
+{% if clinic %}
+
+<section class="card">
+
+    <form method="POST" action="/clinic-settings/update">
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Klinika nomi</strong></label>
+            <input
+                type="text"
+                name="name"
+                value="{{ clinic[1] or '' }}"
+                required
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+        </div>
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Telefon raqami</strong></label>
+            <input
+                type="text"
+                name="phone"
+                value="{{ clinic[2] or '' }}"
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+        </div>
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Klinika manzili</strong></label>
+            <input
+                type="text"
+                name="address"
+                value="{{ clinic[3] or '' }}"
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+        </div>
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Ish vaqti</strong></label>
+            <input
+                type="text"
+                name="working_hours"
+                value="{{ clinic[4] or '' }}"
+                placeholder="Masalan: Dushanba-Shanba, 09:00-18:00"
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+        </div>
+
+        <button
+            type="submit"
+            style="background:#2563eb; color:white; border:none; padding:12px 22px; border-radius:8px; cursor:pointer; font-weight:bold;"
+        >
+            💾 Ma'lumotlarni saqlash
+        </button>
+
+    </form>
+
+</section>
+
+{% else %}
+
+<section class="card">
+    <h2>🏥 Klinika tanlanmagan</h2>
+    <p>Bu sahifani ishlatish uchun klinika tanlanishi kerak.</p>
+</section>
+
+{% endif %}
+
+
+<!-- ========================= -->
+<!-- AI YORDAMCHI BOSHQARUVI -->
+<!-- ========================= -->
+
+<section class="welcome" style="margin-top: 30px;">
+    <h2>🤖 AI yordamchi boshqaruvi</h2>
+    <p>Klinikangiz bemorlari uchun AI yordamchisini boshqaring.</p>
+</section>
+
+{% if clinic and bot_settings %}
+
+<section class="card">
+
+    {% if not platform_ai_enabled %}
+
+        <div style="background:#fee2e2; color:#991b1b; padding:18px; border-radius:10px;">
+            <strong>🔒 AI Platform Admin tomonidan o'chirilgan.</strong>
+            <p style="margin-top:8px;">
+                Hozircha klinikangizda AI yordamchisidan foydalanish mumkin emas.
+                Uni faqat Platform Admin faollashtira oladi.
+            </p>
+        </div>
+
+    {% else %}
+
+        {% if ai_error == "platform_disabled" %}
+
+            <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:18px;">
+                ⚠️ Platform Admin AI xizmatini o'chirgan. AI'ni yoqib bo'lmaydi.
+            </div>
+
+        {% endif %}
+
+        {% if ai_success == "updated" %}
+
+            <div style="background:#dcfce7; color:#166534; padding:15px; border-radius:8px; margin-bottom:18px;">
+                ✅ AI sozlamalari muvaffaqiyatli yangilandi!
+            </div>
+
+        {% endif %}
+
+        <div style="background:#eff6ff; padding:18px; border-radius:10px; margin-bottom:20px;">
+            <strong>Platform Admin ruxsati:</strong>
+            <span style="color:#16a34a; font-weight:bold;">
+                ✅ Ruxsat berilgan
+            </span>
+        </div>
+
+        {% if clinic_ai_enabled %}
+
+            <div style="background:#dcfce7; color:#166534; padding:18px; border-radius:10px; margin-bottom:20px;">
+                <strong>✅ AI yordamchi yoqilgan</strong>
+                <p style="margin-top:8px;">
+                    Klinika bemorlari AI yordamchisidan foydalanishi mumkin.
+                </p>
+            </div>
+
+            <form method="POST" action="/clinic-settings/ai-update">
+                <input type="hidden" name="ai_enabled" value="false">
+
+                <button
+                    type="submit"
+                    style="background:#dc2626; color:white; border:none; padding:12px 22px; border-radius:8px; cursor:pointer; font-weight:bold;"
+                >
+                    🔴 AI yordamchini o'chirish
+                </button>
+            </form>
+
+        {% else %}
+
+            <div style="background:#fef3c7; color:#92400e; padding:18px; border-radius:10px; margin-bottom:20px;">
+                <strong>⚠️ AI yordamchi o'chirilgan</strong>
+                <p style="margin-top:8px;">
+                    Bemorlar hozircha AI yordamchisidan foydalana olmaydi.
+                </p>
+            </div>
+
+            <form method="POST" action="/clinic-settings/ai-update">
+                <input type="hidden" name="ai_enabled" value="true">
+
+                <button
+                    type="submit"
+                    style="background:#16a34a; color:white; border:none; padding:12px 22px; border-radius:8px; cursor:pointer; font-weight:bold;"
+                >
+                    🟢 AI yordamchini yoqish
+                </button>
+            </form>
+
+        {% endif %}
+
+    {% endif %}
+
+</section>
+
+{% endif %}
+
+
+<!-- ========================= -->
+<!-- BOT MENYUSI -->
+<!-- ========================= -->
+
+<section class="welcome" id="bot-settings" style="margin-top: 30px;">
+    <h2>🤖 Telegram bot menyusi</h2>
+    <p>Klinikangiz bemorlarga ko'rsatadigan bo'limlarni tanlang.</p>
+</section>
+
+
+{% if clinic and bot_settings %}
+
+<section class="card">
+
+    <form method="POST" action="/clinic-settings/menu-update">
+
+        <p style="margin-bottom:20px;">
+            <strong>Botda ko'rsatiladigan bo'limlarni belgilang:</strong>
+        </p>
+
+        {% set enabled = bot_settings[4] %}
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:15px;">
+
+            <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="doctors"
+                       {% if 'doctors' in enabled %}checked{% endif %}>
+                <strong>👨‍⚕️ Shifokorlar</strong>
+                <p>Shifokorlar bo'limini botda ko'rsatish</p>
+            </label>
+
+            <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="diagnostics"
+                       {% if 'diagnostics' in enabled %}checked{% endif %}>
+                <strong>🔬 Diagnostika</strong>
+                <p>Diagnostika xizmatlarini ko'rsatish</p>
+            </label>
+
+            <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="laboratory"
+                       {% if 'laboratory' in enabled %}checked{% endif %}>
+                <strong>🧪 Laboratoriya</strong>
+                <p>Laboratoriya tahlillarini ko'rsatish</p>
+            </label>
+
+            <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="treatment"
+                       {% if 'treatment' in enabled %}checked{% endif %}>
+                <strong>💊 Davolash</strong>
+                <p>Davolash va muolajalar bo'limi</p>
+            </label>
+
+            <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="operations"
+                       {% if 'operations' in enabled %}checked{% endif %}>
+                <strong>🏥 Operatsiyalar</strong>
+                <p>Operatsiyalar bo'limini ko'rsatish</p>
+            </label>
+
+            <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="patient_results"
+                       {% if 'patient_results' in enabled %}checked{% endif %}>
+                <strong>📄 Natijalarim</strong>
+                <p>Bemorlar tahlil natijalarini olishlari</p>
+            </label>
+
+            <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="clinic_info"
+                       {% if 'clinic_info' in enabled %}checked{% endif %}>
+                <strong>📍 Klinika haqida</strong>
+                <p>Klinika manzili va aloqa ma'lumotlari</p>
+            </label>
+
+        </div>
+
+        <button
+            type="submit"
+            style="background:#16a34a; color:white; border:none; padding:12px 22px; border-radius:8px; cursor:pointer; font-weight:bold; margin-top:20px;"
+        >
+            💾 Bot menyusini saqlash
+        </button>
+
+    </form>
+
+</section>
+
+{% endif %}
+
+
+<!-- ========================= -->
+<!-- TELEGRAM BOT ULASH -->
+<!-- ========================= -->
+
+<section class="welcome" style="margin-top: 30px;">
+    <h2>🔐 Telegram botni ulash</h2>
+    <p>Klinikangiz o'z Telegram botini yaratib, uni ClinicBot tizimiga ulashi mumkin.</p>
+</section>
+
+
+{% if clinic and bot_settings %}
+
+<section class="card">
+
+    <!-- BOT HOLATI -->
+
+    {% if bot_settings[7] %}
+
+        <div style="background:#dcfce7; color:#166534; padding:15px; border-radius:10px; margin-bottom:20px;">
+            <strong>✅ Telegram bot ulangan</strong>
+
+            {% if bot_settings[6] %}
+                <p style="margin-top:8px;">
+                    Bot username:
+                    <strong>@{{ bot_settings[6] }}</strong>
+                </p>
+            {% endif %}
+        </div>
+
+    {% else %}
+
+        <div style="background:#fef3c7; color:#92400e; padding:15px; border-radius:10px; margin-bottom:20px;">
+            <strong>⚠️ Telegram bot hali ulanmagan</strong>
+            <p style="margin-top:8px;">
+                BotFather'dan token olib, quyidagi maydonga kiriting.
+            </p>
+        </div>
+
+    {% endif %}
+
+
+    <!-- XATOLIK XABARLARI -->
+
+{% if bot_error == "invalid" %}
+
+    <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
+        ❌ Token noto'g'ri. Telegram tokenini tekshirib qayta kiriting.
+    </div>
+
+{% elif bot_error == "empty" %}
+
+    <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
+        ❌ Token kiritilmadi.
+    </div>
+
+{% elif bot_error == "duplicate" %}
+
+    <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
+        ❌ Bu Telegram bot boshqa klinikaga ulangan. Har bir klinika o'z botiga ega bo'lishi kerak.
+    </div>
+
+{% endif %}
+
+    <!-- MUVAFFAQIYAT XABARLARI -->
+
+    {% if bot_success == "connected" %}
+
+        <div style="background:#dcfce7; color:#166534; padding:15px; border-radius:8px; margin-bottom:20px;">
+            ✅ Telegram bot muvaffaqiyatli ulandi!
+        </div>
+
+    {% elif bot_success == "disconnected" %}
+
+        <div style="background:#dcfce7; color:#166534; padding:15px; border-radius:8px; margin-bottom:20px;">
+            🔌 Telegram bot muvaffaqiyatli uzildi.
+        </div>
+
+    {% endif %}
+
+
+    <!-- TOKEN FORMASI -->
+
+    <form method="POST" action="/clinic-settings/connect-bot">
+
+        <div style="margin-bottom:20px;">
+
+          <label>
+            <strong>
+               {% if bot_settings[7] %}
+                   🔑 Yangi Telegram Bot Token
+               {% else %}
+                   🔑 Telegram Bot Token
+               {% endif %}
+            </strong>
+          </label>
+
+            <input
+                type="password"
+                name="bot_token"
+                placeholder="BotFather bergan tokenni kiriting"
+                required
+                autocomplete="off"
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+
+           <p style="color:#64748b; margin-top:8px; font-size:14px;">
+              {% if bot_settings[7] %}
+                  Yangi token kiritilsa, hozirgi bot tokeni almashtiriladi.
+              {% else %}
+                  Token maxfiy saqlanadi va bazada shifrlangan holda saqlanadi.
+              {% endif %}
+           </p>
+        </div>
+
+        <button
+            type="submit"
+            style="background:#2563eb; color:white; border:none; padding:12px 22px; border-radius:8px; cursor:pointer; font-weight:bold;"
+        >
+            🔗 Botni tekshirish va ulash
+        </button>
+
+    </form>
+
+
+    <!-- BOTNI UZISH TUGMASI -->
+
+    {% if bot_settings[7] %}
+
+        <form
+            method="POST"
+            action="/clinic-settings/disconnect-bot"
+            onsubmit="return confirm('Telegram botni uzishga ishonchingiz komilmi?');"
+            style="margin-top:20px;"
+        >
+
+            <button
+                type="submit"
+                style="background:#dc2626; color:white; border:none; padding:12px 22px; border-radius:8px; cursor:pointer; font-weight:bold;"
+            >
+                🔌 Botni uzish
+            </button>
+
+        </form>
+
+    {% endif %}
+
+</section>
+
+{% endif %}
+
+
+{% endblock %}

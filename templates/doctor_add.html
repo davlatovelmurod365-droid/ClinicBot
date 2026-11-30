@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card">
+    <h1>➕ Yangi shifokor qo'shish</h1>
+
+    <form action="/doctors/add" method="post">
+
+        <label>Shifokor F.I.Sh.</label>
+        <input type="text" name="full_name" required>
+
+        <label>Mutaxassisligi</label>
+        <input type="text" name="specialty" required>
+
+        <label>Tajriba (yil)</label>
+        <input type="number" name="experience" min="0" required>
+
+        <label>Telefon raqami</label>
+        <input type="text" name="phone" required>
+
+        <label>Ish kunlari</label>
+        <input type="text" name="working_days"
+               placeholder="Dushanba - Shanba" required>
+
+        <label>Ish vaqti</label>
+        <input type="text" name="working_hours"
+               placeholder="09:00 - 18:00" required>
+
+        <label>Qabul narxi (so'm)</label>
+        <input type="number" name="consultation_price"
+               min="0" step="any" required>
+
+        <button type="submit">Saqlash</button>
+
+        <a href="/doctors">Bekor qilish</a>
+
+    </form>
+</div>
+
+{% endblock %}

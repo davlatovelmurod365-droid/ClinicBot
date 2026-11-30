@@ -1,0 +1,142 @@
+
+# ClinicBot — Telegram Bot for Private Clinics
+
+## About the Project
+
+ClinicBot is a Telegram-based platform designed for private medical clinics.
+
+The main goal of this project is to provide patients with convenient access to clinic information and medical services through a Telegram bot.
+
+The project also includes a web-based administration panel for managing clinic information and services.
+
+## Main Features
+
+### Telegram Bot
+- Clinic information
+- Medical specialties
+- Doctors and their experience
+- Laboratory services and prices
+- Diagnostic services and prices
+- Medical treatments and procedures
+- Surgical operations
+- Patient management
+- Access to laboratory test results
+- Multi-clinic architecture
+
+### Admin Panel
+- Clinic management
+- Doctor management (CRUD)
+- Specialty management
+- Patient management
+- Administrator management
+- Clinic settings
+- Bot settings
+- Role-based access control
+- Authentication and session management
+
+## Technology Stack
+
+- Python
+- aiogram 3
+- PostgreSQL
+- FastAPI
+- Jinja2
+- HTML
+- CSS
+- python-dotenv
+
+## Project Architecture
+
+The project is designed with a modular architecture.
+
+Main components:
+
+- Telegram Bot
+- Web Administration Panel
+- Database Layer
+- Repository Layer
+- Authentication and Authorization
+- Clinic Management Modules
+
+## Security
+
+- Environment variables are used for sensitive configuration.
+- `.env` is excluded from Git.
+- `.env.example` is provided as a configuration template.
+- Role-based access control is implemented.
+- Administrator permissions are checked.
+- Clinic data is separated.
+
+## Installation
+
+### 1. Clone the repository
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+### 2. Open the project directory
+
+```bash
+cd clinicBot
+```
+
+### 3. Create a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+### 4. Activate the virtual environment
+
+Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+### 5. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Configure environment variables
+
+Copy `.env.example` to `.env` and enter your own configuration values.
+
+### 7. Run the application
+
+Run the project using the appropriate entry point configured in the project.
+
+## Project Status
+
+The following modules have been implemented and tested:
+
+- Admin Management
+- Patients
+- Operations
+- Diagnostics
+- Treatment
+- Clinic Settings
+- Authentication and Security
+
+Further development and improvements are ongoing.
+
+## Development
+
+This project is being developed as an MVP for private medical clinics.
+
+Future improvements may include:
+
+- AI-powered medical assistant
+- Doctor recommendations
+- Online appointment booking
+- Additional clinic integrations
+- Production deployment
+
+## License
+
+All rights reserved.
+
+This project is currently proprietary and is not licensed for public reuse.

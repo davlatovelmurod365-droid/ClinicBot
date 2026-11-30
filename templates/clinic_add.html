@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card">
+
+    <h1>🏥 Yangi klinika qo'shish</h1>
+
+    <form action="/clinics/add" method="post">
+
+        <label>Klinika nomi</label>
+        <input type="text" name="name" required>
+
+        <label>Telefon raqami</label>
+        <input type="text" name="phone" required>
+
+        <label>Manzil</label>
+        <textarea name="address" required></textarea>
+
+        <label>Ish vaqti</label>
+        <input type="text" name="working_hours" required>
+
+        <button type="submit">💾 Klinikani saqlash</button>
+
+        <a href="/clinics">Bekor qilish</a>
+
+    </form>
+
+</div>
+
+{% endblock %}

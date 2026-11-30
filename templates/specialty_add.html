@@ -1,0 +1,24 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Yangi mutaxassislik qo‘shish</h1>
+
+    <form method="post">
+        <div class="form-group">
+            <label for="name">Mutaxassislik nomi:</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="Masalan: Kardiolog"
+                required
+            >
+        </div>
+
+        <button type="submit">Saqlash</button>
+        <a href="/specialties">Bekor qilish</a>
+    </form>
+</div>
+{% endblock %}

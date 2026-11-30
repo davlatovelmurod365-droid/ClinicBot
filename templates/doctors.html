@@ -1,0 +1,56 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>👨‍⚕️ Shifokorlar</h1>
+
+<a href="/doctors/add" class="btn">
+    ➕ Yangi shifokor qo'shish
+</a>
+
+<table>
+    <thead>
+        <tr>
+            {% for column in columns %}
+                <th>{{ column }}</th>
+            {% endfor %}
+            <th>Amallar</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            {% for value in row %}
+                <td>{{ value }}</td>
+            {% endfor %}
+
+            <td>
+                <a href="/doctors/{{ row[0] }}/edit">
+                    ✏️ Tahrirlash
+                </a>
+
+                <form action="/doctors/{{ row[0] }}/delete"
+                      method="post"
+                      style="display:inline;"
+                      onsubmit="return confirm('Ushbu shifokorni o‘chirishga ishonchingiz komilmi?');">
+
+                    <button type="submit">
+                        🗑️ O'chirish
+                    </button>
+                </form>
+            </td>
+        </tr>
+
+        {% else %}
+        <tr>
+            <td colspan="{{ columns|length + 1 }}">
+                Hozircha shifokorlar mavjud emas.
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>🧪 Tahlil natijalari</h1>
+
+<div class="page-actions">
+    <a href="/patient-results/add" class="btn btn-primary">
+        ➕ Yangi natija qo'shish
+    </a>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            {% for column in columns %}
+            <th>{{ column }}</th>
+            {% endfor %}
+            <th>Amallar</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for result in rows %}
+        <tr>
+            {% for value in result %}
+            <td>{{ value if value is not none else "" }}</td>
+            {% endfor %}
+
+            <td>
+                <a href="/patient-results/edit/{{ result[0] }}">
+                    ✏️ Tahrirlash
+                </a>
+
+                <form action="/patient-results/delete/{{ result[0] }}"
+                      method="post"
+                      style="display:inline;"
+                      onsubmit="return confirm('Tahlil natijasini o‘chirishni tasdiqlaysizmi?')">
+
+                    <button type="submit">
+                        🗑️ O'chirish
+                    </button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

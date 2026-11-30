@@ -1,0 +1,113 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>👥 Bemorlar</h1>
+
+<div class="page-actions">
+    <a href="/patients/add" class="btn btn-primary">
+        ➕ Yangi bemor qo'shish
+    </a>
+</div>
+
+<!-- QIDIRUV VA FILTRLASH -->
+<form method="get"
+      action="/patients"
+      style="display:flex; gap:10px; margin:20px 0; flex-wrap:wrap;">
+
+    <input
+        type="text"
+        name="q"
+        value="{{ q }}"
+        placeholder="Ism yoki telefon raqami..."
+        style="padding:10px; min-width:220px; border-radius:8px;"
+    >
+
+    {% if is_platform_admin %}
+    <select name="clinic_filter"
+            style="padding:10px; min-width:200px; border-radius:8px;">
+
+        <option value="">Barcha klinikalar</option>
+
+        {% for clinic in clinics %}
+        <option value="{{ clinic[0] }}"
+            {% if clinic_filter == clinic[0] %}selected{% endif %}>
+            {{ clinic[1] }}
+        </option>
+        {% endfor %}
+
+    </select>
+    {% endif %}
+
+    <button type="submit" class="btn btn-primary">
+        Qidirish
+    </button>
+
+    {% if q or clinic_filter %}
+    <a href="/patients" class="btn">
+        Tozalash
+    </a>
+    {% endif %}
+
+</form>
+
+<!-- BEMORLAR JADVALI -->
+<div style="overflow-x:auto;">
+
+<table>
+    <thead>
+        <tr>
+            {% for column in columns %}
+            <th>{{ column }}</th>
+            {% endfor %}
+            <th>Amallar</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for patient in rows %}
+        <tr>
+            {% for value in patient %}
+            <td>{{ value if value is not none else "" }}</td>
+            {% endfor %}
+
+            <td>
+                <a href="/patients/edit/{{ patient[0] }}">
+                    Tahrirlash
+                </a>
+
+                <form action="/patients/delete/{{ patient[0] }}"
+                      method="post"
+                      style="display:inline;"
+                      onsubmit="return confirm('Bemorni o‘chirishni tasdiqlaysizmi?')">
+
+                    <button type="submit">
+                        O'chirish
+                    </button>
+                </form>
+            </td>
+        </tr>
+
+        {% else %}
+        <tr>
+            <td colspan="{{ columns|length + 1 }}"
+                style="text-align:center; padding:20px;">
+
+                {% if q or clinic_filter %}
+                    Qidiruv bo'yicha bemor topilmadi.
+                {% else %}
+                    Bemorlar mavjud emas.
+                {% endif %}
+
+            </td>
+        </tr>
+        {% endfor %}
+
+    </tbody>
+</table>
+
+</div>
+
+{% endblock %}

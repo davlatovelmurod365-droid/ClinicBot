@@ -1,0 +1,46 @@
+
+#Environment va maxfiy ma'lumotlar
+.env
+.env.*
+!.env.example
+
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# IDE
+.idea/
+.vscode/
+
+# Log va vaqtinchalik fayllar
+*.log
+*.tmp
+*.bak
+*.backup
+
+# Backup va dump fayllari
+backups/
+*.dump
+*.sql
+
+# Test va coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS fayllari
+.DS_Store
+Thumbs.db
+
+# Database local files
+*.sqlite3
+*.db
+
+# Backup Python files
+*_backup.py

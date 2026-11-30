@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>Diagnostikani tahrirlash</h1>
+
+    <form method="post">
+
+        <div class="form-group">
+            <label for="name">Diagnostika nomi:</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ diagnostic[2] }}"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="category">Kategoriya:</label>
+            <input
+                type="text"
+                id="category"
+                name="category"
+                value="{{ diagnostic[3] if diagnostic[3] else '' }}"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="description">Tavsif:</label>
+            <textarea
+                id="description"
+                name="description"
+                rows="4"
+            >{{ diagnostic[4] if diagnostic[4] else '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="price">Narxi (so‘m):</label>
+            <input
+                type="number"
+                id="price"
+                name="price"
+                min="0"
+                step="1000"
+                value="{{ diagnostic[5] if diagnostic[5] else 0 }}"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="preparation">Tayyorgarlik:</label>
+            <textarea
+                id="preparation"
+                name="preparation"
+                rows="4"
+            >{{ diagnostic[6] if diagnostic[6] else '' }}</textarea>
+        </div>
+
+        <button type="submit" class="btn">
+            💾 O‘zgarishlarni saqlash
+        </button>
+
+        <a href="/diagnostics" class="btn">
+            Bekor qilish
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

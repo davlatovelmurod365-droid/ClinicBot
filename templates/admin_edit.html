@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Adminni tahrirlash</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            box-sizing: border-box;
+        }
+
+        button, a {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .back {
+            background: #64748b;
+            color: white;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Adminni tahrirlash</h1>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/admins/{{ admin[0] }}/edit">
+
+        <label>Ism-familiya</label>
+        <input
+            type="text"
+            name="full_name"
+            value="{{ admin[2] }}"
+            required
+        >
+
+        <label>Login</label>
+        <input
+            type="text"
+            name="username"
+            value="{{ admin[3] }}"
+            required
+        >
+
+        <label>Yangi parol</label>
+        <input
+            type="password"
+            name="password"
+            minlength="6"
+            placeholder="O'zgartirmasangiz bo'sh qoldiring"
+        >
+
+        <label>Admin turi</label>
+
+        <select
+            name="role"
+            id="role"
+            onchange="toggleClinic()"
+            required
+        >
+
+            <option
+                value="clinic_admin"
+                {% if admin[5] == "clinic_admin" %}selected{% endif %}
+            >
+                Clinic Admin
+            </option>
+
+            <option
+                value="platform_admin"
+                {% if admin[5] == "platform_admin" %}selected{% endif %}
+            >
+                Platform Admin
+            </option>
+
+        </select>
+
+        <div id="clinicBox">
+
+            <label>Klinika</label>
+
+            <select name="clinic_id" id="clinic_id">
+
+                <option value="">Klinikani tanlang</option>
+
+                {% for clinic in clinics %}
+
+                    <option
+                        value="{{ clinic[0] }}"
+                        {% if admin[1] == clinic[0] %}selected{% endif %}
+                    >
+                        {{ clinic[1] }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <label>Telefon</label>
+        <input
+            type="text"
+            name="phone"
+            value="{{ admin[6] or '' }}"
+        >
+
+        <label>
+            <input
+                type="checkbox"
+                name="is_active"
+                value="true"
+                {% if admin[7] %}checked{% endif %}
+                style="width:auto;"
+            >
+            Admin aktiv
+        </label>
+
+        <button type="submit">
+            O'zgarishlarni saqlash
+        </button>
+
+        <a href="/admins" class="back">
+            Orqaga
+        </a>
+
+    </form>
+
+</div>
+
+<script>
+function toggleClinic() {
+    const role = document.getElementById("role").value;
+    const clinicBox = document.getElementById("clinicBox");
+    const clinicSelect = document.getElementById("clinic_id");
+
+    if (role === "platform_admin") {
+        clinicBox.style.display = "none";
+        clinicSelect.required = false;
+    } else {
+        clinicBox.style.display = "block";
+        clinicSelect.required = true;
+    }
+}
+
+toggleClinic();
+</script>
+
+</body>
+</html>

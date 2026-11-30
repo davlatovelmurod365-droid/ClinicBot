@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card">
+    <h1>✏️ Shifokor ma'lumotlarini tahrirlash</h1>
+
+    <form action="/doctors/{{ doctor[0] }}/edit" method="post">
+
+        <label>Shifokor F.I.Sh.</label>
+        <input type="text" name="full_name"
+               value="{{ doctor[2] }}" required>
+
+        <label>Mutaxassisligi</label>
+        <input type="text" name="specialty"
+               value="{{ doctor[3] }}" required>
+
+        <label>Tajriba (yil)</label>
+        <input type="number" name="experience"
+               value="{{ doctor[4] }}" min="0" required>
+
+        <label>Telefon raqami</label>
+        <input type="text" name="phone"
+               value="{{ doctor[5] }}" required>
+
+        <label>Ish kunlari</label>
+        <input type="text" name="working_days"
+               value="{{ doctor[6] }}" required>
+
+        <label>Ish vaqti</label>
+        <input type="text" name="working_hours"
+               value="{{ doctor[7] }}" required>
+
+        <label>Qabul narxi (so'm)</label>
+        <input type="number" name="consultation_price"
+               value="{{ doctor[8] }}" min="0" step="any" required>
+
+        <button type="submit">💾 O'zgarishlarni saqlash</button>
+
+        <a href="/doctors">Bekor qilish</a>
+
+    </form>
+</div>
+
+{% endblock %}

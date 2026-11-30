@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card">
+
+    <h1>✏️ Klinikani tahrirlash</h1>
+
+    <form action="/clinics/{{ clinic[0] }}/edit" method="post">
+
+        <label>Klinika nomi</label>
+        <input
+            type="text"
+            name="name"
+            value="{{ clinic[1] }}"
+            required
+        >
+
+        <label>Telefon raqami</label>
+        <input
+            type="text"
+            name="phone"
+            value="{{ clinic[2] }}"
+            required
+        >
+
+        <label>Manzil</label>
+        <textarea name="address" required>{{ clinic[3] }}</textarea>
+
+        <label>Ish vaqti</label>
+        <input
+            type="text"
+            name="working_hours"
+            value="{{ clinic[4] }}"
+            required
+        >
+
+        <button type="submit">💾 O'zgarishlarni saqlash</button>
+
+        <a href="/clinics">Bekor qilish</a>
+
+    </form>
+
+</div>
+
+{% endblock %}

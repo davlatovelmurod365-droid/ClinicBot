@@ -1,0 +1,115 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="table-container">
+
+    <h1>🏥 Klinikalar</h1>
+
+    <a href="/clinics/add" class="btn">
+        ➕ Yangi klinika qo'shish
+    </a>
+
+    <table>
+        <thead>
+            <tr>
+                {% for column in columns %}
+                <th>{{ column }}</th>
+                {% endfor %}
+
+                <th>🤖 AI yordamchi</th>
+                <th>Amallar</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in rows %}
+            <tr>
+
+                {% for value in row %}
+                <td>{{ value if value is not none else "" }}</td>
+                {% endfor %}
+
+                <!-- AI holati va boshqaruvi -->
+                <td>
+                    {% if ai_statuses.get(row[0], false) %}
+
+                        <span style="color: green; font-weight: bold;">
+                            🟢 Yoqilgan
+                        </span>
+
+                        <form
+                            action="/clinics/{{ row[0] }}/ai"
+                            method="post"
+                            style="display:inline; margin-left: 8px;"
+                        >
+                            <input
+                                type="hidden"
+                                name="ai_enabled"
+                                value="false"
+                            >
+
+                            <button type="submit">
+                                O'chirish
+                            </button>
+                        </form>
+
+                    {% else %}
+
+                        <span style="color: red; font-weight: bold;">
+                            🔴 O'chirilgan
+                        </span>
+
+                        <form
+                            action="/clinics/{{ row[0] }}/ai"
+                            method="post"
+                            style="display:inline; margin-left: 8px;"
+                        >
+                            <input
+                                type="hidden"
+                                name="ai_enabled"
+                                value="true"
+                            >
+
+                            <button type="submit">
+                                Yoqish
+                            </button>
+                        </form>
+
+                    {% endif %}
+                </td>
+
+                <!-- Asosiy amallar -->
+                <td>
+                    <a href="/clinics/{{ row[0] }}/edit">
+                        ✏️ Tahrirlash
+                    </a>
+
+                    <form
+                        action="/clinics/{{ row[0] }}/delete"
+                        method="post"
+                        style="display:inline;"
+                        onsubmit="return confirm('Klinikani o‘chirishga ishonchingiz komilmi?');"
+                    >
+                        <button type="submit">
+                            🗑️ O'chirish
+                        </button>
+                    </form>
+                </td>
+
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="{{ columns|length + 2 }}">
+                    Hozircha klinikalar mavjud emas.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}

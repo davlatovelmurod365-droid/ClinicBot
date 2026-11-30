@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>✏️ Tahlil natijasini tahrirlash</h1>
+
+<form action="/patient-results/edit/{{ result[0] }}"
+      method="post">
+
+    {% if is_platform_admin %}
+        <label>Klinika:</label>
+
+        <select name="clinic_id" required>
+            {% for clinic in clinics %}
+                <option value="{{ clinic[0] }}"
+                    {% if clinic[0] == result[1] %}selected{% endif %}>
+                    {{ clinic[1] }}
+                </option>
+            {% endfor %}
+        </select>
+    {% endif %}
+
+    <label>Bemor:</label>
+    <select name="patient_id" required>
+
+        {% for patient in patients %}
+        <option value="{{ patient[0] }}"
+                {% if patient[0] == result[2] %}selected{% endif %}>
+            {{ patient[0] }} — {{ patient[2] }}
+        </option>
+        {% endfor %}
+
+    </select>
+
+    <label>Tahlil nomi:</label>
+    <input type="text"
+           name="test_name"
+           value="{{ result[3] }}"
+           required>
+
+    <label>Tahlil natijasi:</label>
+    <textarea name="result_text"
+              rows="5"
+              required>{{ result[4] }}</textarea>
+
+    <label>Tahlil sanasi:</label>
+    <input type="date"
+           name="result_date"
+           value="{{ result[5] or '' }}">
+
+    <label>Shifokor:</label>
+    <input type="text"
+           name="doctor_name"
+           value="{{ result[6] or '' }}">
+
+    <button type="submit">
+        💾 O'zgarishlarni saqlash
+    </button>
+
+    <a href="/patient-results">
+        ⬅️ Orqaga
+    </a>
+
+</form>
+
+{% endblock %}

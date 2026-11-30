@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>✏️ Operatsiyani tahrirlash</h1>
+</div>
+
+<div class="form-container">
+
+    <form action="/operations/edit/{{ operation[0] }}" method="post">
+
+        {% if request.session.get("role") == "platform_admin" %}
+        <div class="form-group">
+            <label>Klinika ID</label>
+            <input type="number"
+                   name="clinic_id"
+                   value="{{ operation[1] }}"
+                   required>
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label>Operatsiya nomi</label>
+            <input type="text"
+                   name="name"
+                   value="{{ operation[2] }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Kategoriya</label>
+            <input type="text"
+                   name="category"
+                   value="{{ operation[3] }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Tavsif</label>
+            <textarea name="description"
+                      rows="4">{{ operation[4] }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Narxi (so'm)</label>
+            <input type="number"
+                   name="price"
+                   value="{{ operation[5] }}"
+                   step="0.01"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Davomiyligi</label>
+            <input type="text"
+                   name="duration"
+                   value="{{ operation[6] }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Operatsiyaga tayyorgarlik</label>
+            <textarea name="preparation"
+                      rows="4">{{ operation[7] }}</textarea>
+        </div>
+
+        <div class="form-actions">
+
+            <button type="submit" class="btn btn-primary">
+                💾 O'zgarishlarni saqlash
+            </button>
+
+            <a href="/operations" class="btn btn-secondary">
+                Bekor qilish
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

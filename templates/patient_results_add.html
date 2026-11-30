@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>➕ Tahlil natijasini qo'shish</h1>
+
+<form action="/patient-results/add" method="post">
+
+    {% if is_platform_admin %}
+        <label>Klinika:</label>
+
+        <select name="clinic_id" required>
+            <option value="">Klinikani tanlang</option>
+
+            {% for clinic in clinics %}
+                <option value="{{ clinic[0] }}">
+                    {{ clinic[1] }}
+                </option>
+            {% endfor %}
+        </select>
+    {% endif %}
+
+    <label>Bemor:</label>
+    <select name="patient_id" required>
+        <option value="">Bemorni tanlang</option>
+
+        {% for patient in patients %}
+        <option value="{{ patient[0] }}">
+            {{ patient[0] }} — {{ patient[2] }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label>Tahlil nomi:</label>
+    <input type="text"
+           name="test_name"
+           placeholder="Masalan: Umumiy qon tahlili"
+           required>
+
+    <label>Tahlil natijasi:</label>
+    <textarea name="result_text"
+              rows="5"
+              required
+              placeholder="Tahlil natijalarini kiriting"></textarea>
+
+    <label>Tahlil sanasi:</label>
+    <input type="date"
+           name="result_date">
+
+    <label>Shifokor:</label>
+    <input type="text"
+           name="doctor_name"
+           placeholder="Shifokor ismi">
+
+    <button type="submit">
+        💾 Saqlash
+    </button>
+
+    <a href="/patient-results">
+        ⬅️ Orqaga
+    </a>
+
+</form>
+
+{% endblock %}

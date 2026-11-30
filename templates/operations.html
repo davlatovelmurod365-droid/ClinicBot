@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>🏥 Operatsiyalar</h1>
+
+    <a href="/operations/add" class="btn btn-primary">
+        + Yangi operatsiya qo'shish
+    </a>
+</div>
+
+<div class="table-container">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Klinika ID</th>
+                <th>Operatsiya nomi</th>
+                <th>Kategoriya</th>
+                <th>Tavsif</th>
+                <th>Narxi</th>
+                <th>Davomiyligi</th>
+                <th>Tayyorgarlik</th>
+                <th>Amallar</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for row in rows %}
+
+            <tr>
+                <td>{{ row[0] }}</td>
+                <td>{{ row[1] }}</td>
+                <td>{{ row[2] }}</td>
+                <td>{{ row[3] }}</td>
+                <td>{{ row[4] }}</td>
+                <td>{{ row[5] }} so'm</td>
+                <td>{{ row[6] }}</td>
+                <td>{{ row[7] }}</td>
+
+                <td>
+                    <a href="/operations/edit/{{ row[0] }}"
+                       class="btn btn-edit">
+                        ✏️ Tahrirlash
+                    </a>
+
+                    <form action="/operations/delete/{{ row[0] }}"
+                          method="post"
+                          style="display:inline;">
+
+                        <button type="submit"
+                                class="btn btn-delete"
+                                onclick="return confirm('Bu operatsiyani o‘chirmoqchimisiz?')">
+                            🗑 O'chirish
+                        </button>
+
+                    </form>
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}

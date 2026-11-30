@@ -1,0 +1,467 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f7fb;
+    color: #263445;
+}
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 240px;
+    background: #16324f;
+    color: white;
+    padding: 25px 15px;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 35px;
+    padding: 10px;
+}
+
+.sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar nav a {
+    color: white;
+    text-decoration: none;
+    padding: 13px;
+    border-radius: 8px;
+    transition: 0.2s;
+}
+
+.sidebar nav a:hover {
+    background: #285477;
+}
+
+.content {
+    flex: 1;
+    padding: 30px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.welcome {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+.welcome p {
+    margin-top: 10px;
+    color: #6b7b8c;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.card p {
+    margin: 15px 0;
+    color: #718096;
+}
+
+.card a {
+    color: #1976d2;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.table-container {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+.table-container h1 {
+    margin-bottom: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #e5eaf0;
+    text-align: left;
+}
+
+th {
+    background: #edf3f8;
+}
+
+tr:hover {
+    background: #f8fbfd;
+}
+
+@media (max-width: 768px) {
+    .layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .sidebar nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .content {
+        padding: 15px;
+    }
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 25px;
+    margin-top: 30px;
+}
+
+.number {
+    font-size: 42px;
+    font-weight: bold;
+    color: #2563eb;
+    margin: 15px 0;
+}
+
+.welcome {
+    margin-bottom: 30px;
+}
+form {
+    max-width: 600px;
+    margin-top: 20px;
+}
+
+form label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+form input {
+    width: 100%;
+    padding: 12px;
+    margin-top: 6px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+form button {
+    margin-top: 25px;
+    padding: 12px 25px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+form button:hover {
+    background: #1d4ed8;
+}
+
+/* =====================================
+   DASHBOARD YANGI IXCHAM DIZAYN
+===================================== */
+
+/* Welcome qismi */
+
+.dashboard-welcome {
+    background: white;
+    padding: 20px 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.dashboard-welcome h1 {
+    margin: 0 0 7px;
+    font-size: 23px;
+    color: #1e293b;
+}
+
+.dashboard-welcome p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+
+/* Statistikalar joylashuvi */
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+
+/* Statistik karta */
+
+.dashboard-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+
+/* Statistik ikonka */
+
+.stat-icon {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    border-radius: 12px;
+    font-size: 25px;
+}
+
+
+/* Statistik ma'lumotlari */
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+
+/* Statistika nomi */
+
+.stat-title {
+    font-size: 13px;
+    color: #64748b;
+}
+
+
+/* Statistika raqami */
+
+.stat-number {
+    font-size: 27px;
+    color: #2563eb;
+    line-height: 1.2;
+}
+
+
+/* Statistik karta havolasi */
+
+.stat-info a {
+    font-size: 12px;
+    color: #2563eb;
+    text-decoration: none;
+    margin-top: 3px;
+}
+
+.stat-info a:hover {
+    text-decoration: underline;
+}
+
+
+/* Tezkor kirish bo'limi */
+
+.dashboard-section {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+
+/* Bo'lim sarlavhasi */
+
+.dashboard-section-heading {
+    margin-bottom: 18px;
+}
+
+.dashboard-section-heading h2 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    color: #1e293b;
+}
+
+.dashboard-section-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+
+/* Tezkor kartalar grid */
+
+.quick-access-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+
+/* Tezkor kirish kartasi */
+
+.quick-access-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 15px;
+    text-decoration: none;
+    color: #1e293b;
+    transition: 0.2s;
+    min-width: 0;
+}
+
+
+/* Karta hover */
+
+.quick-access-card:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    transform: translateY(-2px);
+}
+
+
+/* Tezkor karta ikonkalari */
+
+.quick-access-icon {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border-radius: 9px;
+    font-size: 22px;
+}
+
+
+/* Karta matni */
+
+.quick-access-text {
+    flex: 1;
+    min-width: 0;
+}
+
+
+/* Karta nomi */
+
+.quick-access-text h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    color: #1e293b;
+}
+
+
+/* Karta izohi */
+
+.quick-access-text p {
+    margin: 0;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
+
+/* Karta o'q belgisi */
+
+.quick-access-arrow {
+    color: #2563eb;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 1000px) {
+
+    .quick-access-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+/* =====================================
+   MOBIL
+===================================== */
+
+@media (max-width: 650px) {
+
+    .dashboard-welcome {
+        padding: 17px;
+    }
+
+    .dashboard-welcome h1 {
+        font-size: 20px;
+    }
+
+    .dashboard-stats {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .dashboard-stat-card {
+        padding: 15px;
+    }
+
+    .dashboard-section {
+        padding: 15px;
+    }
+
+    .quick-access-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+}

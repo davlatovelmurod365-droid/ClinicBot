@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ title or "ClinicBot Admin Panel" }}</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+    <style>
+
+        /* =========================
+           UMUMIY SOZLAMALAR
+        ========================= */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        /* Barcha sahifalarni joylashtiruvchi asosiy blok */
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+
+        /* =========================
+           SIDEBAR
+        ========================= */
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            background: #172554;
+            color: white;
+            padding: 22px 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ClinicBot logotipi */
+
+        .logo {
+            font-size: 21px;
+            font-weight: bold;
+            padding: 10px 12px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+            margin-bottom: 18px;
+        }
+
+        /* Menyu bo'limining kichik sarlavhasi */
+
+        .menu-label {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: bold;
+            letter-spacing: 1px;
+            padding: 14px 12px 8px;
+        }
+
+        /* Sidebar navigatsiyasi */
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* Oddiy menyu havolalari */
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #dbeafe;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        /* Menyu ustiga sichqoncha olib borilganda */
+
+        .sidebar nav a:hover {
+            background: rgba(255,255,255,0.10);
+            color: white;
+        }
+
+        /* Faol sahifa */
+
+        .sidebar nav a.active {
+            background: #2563eb;
+            color: white;
+            font-weight: bold;
+        }
+
+
+        /* =========================
+           YIG'ILADIGAN MENYULAR
+        ========================= */
+
+        /* details - menyuni ochib/yopish uchun */
+
+        .sidebar nav details {
+            margin-top: 5px;
+        }
+
+        /* Menyu guruhining sarlavhasi */
+
+        .sidebar nav summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 12px;
+            color: #dbeafe;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 14px;
+            list-style: none;
+            transition: 0.2s;
+        }
+
+        /* Brauzerning standart belgisi olib tashlanadi */
+
+        .sidebar nav summary::-webkit-details-marker {
+            display: none;
+        }
+
+        /* Yopiq menyuda o'ngga qaragan belgi */
+
+        .sidebar nav summary::after {
+            content: "▸";
+            margin-left: auto;
+            color: #93c5fd;
+        }
+
+        /* Ochilgan menyuda pastga qaragan belgi */
+
+        .sidebar nav details[open] summary::after {
+            content: "▾";
+        }
+
+        /* Guruh sarlavhasi hover */
+
+        .sidebar nav summary:hover {
+            background: rgba(255,255,255,0.10);
+            color: white;
+        }
+
+        /* Guruh ichidagi menyular */
+
+        .sidebar nav .submenu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-left: 10px;
+            margin-top: 5px;
+        }
+
+        /* Ichki menyu havolalari */
+
+        .sidebar nav .submenu a {
+            font-size: 13px;
+            padding: 10px;
+        }
+
+
+        /* =========================
+           MAIN CONTENT
+        ========================= */
+
+        .content {
+            flex: 1;
+            min-width: 0;
+            padding: 25px;
+        }
+
+
+        /* =========================
+           TOPBAR
+        ========================= */
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 17px 22px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+            margin-bottom: 25px;
+        }
+
+        /* Sahifa nomi */
+
+        .topbar h2 {
+            margin: 0;
+            font-size: 22px;
+            color: #1e293b;
+        }
+
+        /* Admin ma'lumotlari */
+
+        .admin-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Admin ismi */
+
+        .admin-name {
+            font-size: 14px;
+            color: #475569;
+        }
+
+        /* Chiqish tugmasi */
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            padding: 9px 14px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        /* Chiqish tugmasi hover */
+
+        .logout-btn:hover {
+            background: #dc2626;
+        }
+
+
+        /* =========================
+           DASHBOARD
+        ========================= */
+
+        /* Dashboard welcome bloki */
+
+        .welcome {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+        }
+
+        .welcome h1 {
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            color: #64748b;
+            margin-bottom: 0;
+        }
+
+
+        /* Statistikalar */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 18px;
+        }
+
+
+        /* Statistik karta */
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        /* Karta hover */
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(15,23,42,0.08);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin-top: 0;
+        }
+
+        /* Statistik raqam */
+
+        .card .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2563eb;
+            margin: 12px 0;
+        }
+
+        /* Karta ichidagi havola */
+
+        .card a {
+            display: inline-block;
+            margin-top: 12px;
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .card a:hover {
+            text-decoration: underline;
+        }
+
+
+        /* =========================
+           TABLET EKRANLAR
+        ========================= */
+
+        @media (max-width: 900px) {
+
+            .sidebar {
+                width: 220px;
+                min-width: 220px;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+        }
+
+
+        /* =========================
+           MOBIL EKRANLAR
+        ========================= */
+
+        @media (max-width: 650px) {
+
+            /* Layout vertikal bo'ladi */
+
+            .layout {
+                flex-direction: column;
+            }
+
+            /* Sidebar to'liq kenglikda */
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+            }
+
+            /* Mobil menyu */
+
+            .sidebar nav {
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* Kontent */
+
+            .content {
+                padding: 12px;
+            }
+
+            /* Topbar */
+
+            .topbar {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            /* Admin ma'lumotlari */
+
+            .admin-info {
+                flex-wrap: wrap;
+            }
+
+            /* Ichki menyu mobil holatda */
+
+            .sidebar nav .submenu {
+                display: flex;
+                flex-direction: column;
+            }
+
+        }
+
+    </style>
+</head>
+
+
+<body>
+
+<div class="layout">
+
+
+    <!-- =================================
+         SIDEBAR BOSHLANISHI
+    ================================== -->
+
+    <aside class="sidebar">
+
+        {% set role = request.session.get("role") %}
+
+
+        <!-- LOGO -->
+
+        <div class="logo">
+            🏥 ClinicBot
+        </div>
+
+
+        <!-- NAVIGATSIYA MENYUSI -->
+
+        <nav>
+
+
+            <!-- =========================
+                 ASOSIY BO'LIM
+            ========================== -->
+
+            <div class="menu-label">
+                ASOSIY
+            </div>
+
+
+            <!-- DASHBOARD -->
+
+            <a href="/"
+               class="{% if request.url.path == '/' %}active{% endif %}">
+
+                📊 Dashboard
+
+            </a>
+
+
+            <!-- KLINIKALAR
+                 Faqat platform_admin uchun -->
+
+            {% if role == "platform_admin" %}
+
+                <a href="/clinics"
+                   class="{% if request.url.path.startswith('/clinics') %}active{% endif %}">
+
+                    🏥 Klinikalar
+
+                </a>
+
+            {% endif %}
+
+
+            <!-- SHIFOKORLAR -->
+
+            <a href="/doctors"
+               class="{% if request.url.path.startswith('/doctors') %}active{% endif %}">
+
+                👨‍⚕️ Shifokorlar
+
+            </a>
+
+
+            <!-- MUTAXASSISLIKLAR -->
+
+            <a href="/specialties"
+               class="{% if request.url.path.startswith('/specialties') %}active{% endif %}">
+
+                🩺 Mutaxassisliklar
+
+            </a>
+
+
+            <!-- KLINIKA ADMIN UCHUN SOZLAMALAR -->
+
+            {% if role == "clinic_admin" %}
+
+                <a href="/clinic-settings"
+                   class="{% if request.url.path.startswith('/clinic-settings') %}active{% endif %}">
+
+                    ⚙️ Klinika sozlamalari
+
+                </a>
+
+            {% endif %}
+
+
+
+            <!-- =========================
+                 KLINIKA VA XIZMATLAR
+            ========================== -->
+
+            <details
+
+                {% if request.url.path.startswith('/diagnostics')
+                   or request.url.path.startswith('/laboratory')
+                   or request.url.path.startswith('/treatment')
+                   or request.url.path.startswith('/operations')
+                   or (role == "platform_admin" and request.url.path.startswith('/clinic-settings')) %}
+
+                    open
+
+                {% endif %}
+
+            >
+
+
+                <!-- GURUH NOMI -->
+
+                <summary>
+
+                    🏥 Klinika va xizmatlar
+
+                </summary>
+
+
+                <!-- GURUH ICHIDAGI MENYULAR -->
+
+                <div class="submenu">
+
+
+                    <!-- PLATFORM ADMIN UCHUN KLINIKA SOZLAMALARI -->
+
+                    {% if role == "platform_admin" %}
+
+                        <a href="/clinic-settings"
+                           class="{% if request.url.path.startswith('/clinic-settings') %}active{% endif %}">
+
+                            ⚙️ Klinika sozlamalari
+
+                        </a>
+
+                    {% endif %}
+
+
+
+                    <!-- DIAGNOSTIKA -->
+
+                    <a href="/diagnostics"
+                       class="{% if request.url.path.startswith('/diagnostics') %}active{% endif %}">
+
+                        🔬 Diagnostika
+
+                    </a>
+
+
+
+                    <!-- LABORATORIYA -->
+
+                    <a href="/laboratory"
+                       class="{% if request.url.path.startswith('/laboratory') %}active{% endif %}">
+
+                        🧪 Laboratoriya
+
+                    </a>
+
+
+
+                    <!-- MUOLAJALAR -->
+
+                    <a href="/treatment"
+                       class="{% if request.url.path.startswith('/treatment') %}active{% endif %}">
+
+                        💊 Muolajalar
+
+                    </a>
+
+
+
+                    <!-- OPERATSIYALAR -->
+
+                    <a href="/operations"
+                       class="{% if request.url.path.startswith('/operations') %}active{% endif %}">
+
+                        🏨 Operatsiyalar
+
+                    </a>
+
+
+                </div>
+
+            </details>
+
+
+
+            <!-- =========================
+                 BEMORLAR BO'LIMI
+            ========================== -->
+
+            <details
+
+                {% if request.url.path.startswith('/patients')
+                   or request.url.path.startswith('/patient-results') %}
+
+                    open
+
+                {% endif %}
+
+            >
+
+
+                <!-- GURUH NOMI -->
+
+                <summary>
+
+                    👥 Bemorlar
+
+                </summary>
+
+
+                <!-- GURUH ICHIDAGI MENYULAR -->
+
+                <div class="submenu">
+
+
+                    <!-- BEMORLAR -->
+
+                    <a href="/patients"
+                       class="{% if request.url.path.startswith('/patients') %}active{% endif %}">
+
+                        👤 Bemorlar
+
+                    </a>
+
+
+
+                    <!-- TAHLIL NATIJALARI -->
+
+                    <a href="/patient-results"
+                       class="{% if request.url.path.startswith('/patient-results') %}active{% endif %}">
+
+                        📄 Tahlil natijalari
+
+                    </a>
+
+
+                </div>
+
+            </details>
+
+
+
+            <!-- =========================
+                 ADMINISTRATSIYA
+                 PLATFORM ADMIN UCHUN
+            ========================== -->
+
+            {% if role == "platform_admin" %}
+
+
+                <details
+
+                    {% if request.url.path.startswith('/admins') %}
+
+                        open
+
+                    {% endif %}
+
+                >
+
+
+                    <!-- GURUH NOMI -->
+
+                    <summary>
+
+                        🔐 Administratsiya
+
+                    </summary>
+
+
+                    <!-- GURUH ICHIDAGI MENYU -->
+
+                    <div class="submenu">
+
+
+                        <!-- ADMINLARNI BOSHQARISH -->
+
+                        <a href="/admins"
+                           class="{% if request.url.path.startswith('/admins') %}active{% endif %}">
+
+                            👥 Adminlarni boshqarish
+
+                        </a>
+
+
+                    </div>
+
+                </details>
+
+
+            {% endif %}
+
+
+        </nav>
+
+    </aside>
+
+
+    <!-- =================================
+         SIDEBAR TUGASHI
+    ================================== -->
+
+
+
+    <!-- =================================
+         MAIN CONTENT BOSHLANISHI
+    ================================== -->
+
+    <main class="content">
+
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+
+            <!-- SAHIFA NOMI -->
+
+            <h2>
+
+                {{ title or "Dashboard" }}
+
+            </h2>
+
+
+
+            <!-- ADMIN MA'LUMOTLARI -->
+
+            <div class="admin-info">
+
+
+                <!-- ADMIN ISMI -->
+
+                <span class="admin-name">
+
+                    👤 {{ request.session.get("admin_name", "Admin") }}
+
+                </span>
+
+
+
+                <!-- LOGOUT -->
+
+           <form action="/logout" method="post" style="display: inline;">
+    <button type="submit" class="logout-btn">
+        🚪 Chiqish
+    </button>
+</form>
+
+
+            </div>
+
+        </header>
+
+
+
+        <!-- SAHIFA CONTENTI -->
+
+        {% block content %}
+
+        {% endblock %}
+
+
+    </main>
+
+
+    <!-- =================================
+         MAIN CONTENT TUGASHI
+    ================================== -->
+
+
+</div>
+
+
+</body>
+</html>

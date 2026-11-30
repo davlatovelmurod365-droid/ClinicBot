@@ -1,0 +1,24 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Mutaxassislikni tahrirlash</h1>
+
+    <form method="post">
+        <div class="form-group">
+            <label for="name">Mutaxassislik nomi:</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ specialty[2] }}"
+                required
+            >
+        </div>
+
+        <button type="submit">O‘zgarishlarni saqlash</button>
+        <a href="/specialties">Bekor qilish</a>
+    </form>
+</div>
+{% endblock %}

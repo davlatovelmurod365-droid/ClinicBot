@@ -1,0 +1,55 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>➕ Yangi bemor qo'shish</h1>
+
+<form action="/patients/add" method="post">
+
+    {% if is_platform_admin %}
+        <label>Klinika:</label>
+
+        <select name="clinic_id" required>
+            <option value="">Klinikani tanlang</option>
+
+            {% for clinic in clinics %}
+            <option value="{{ clinic[0] }}">
+                {{ clinic[1] }}
+            </option>
+            {% endfor %}
+        </select>
+    {% else %}
+        <p>Bemor sizning klinikangizga biriktiriladi.</p>
+    {% endif %}
+
+    <label>Ism-familiya:</label>
+    <input type="text"
+           name="full_name"
+           required>
+
+    <label>Telefon raqami:</label>
+    <input type="text"
+           name="phone"
+           placeholder="+998901234567">
+
+    <label>Telegram ID:</label>
+    <input type="number"
+           name="telegram_id"
+           placeholder="Telegram ID">
+
+    <label>Tug'ilgan sana:</label>
+    <input type="date"
+           name="birth_date">
+
+    <button type="submit">
+        Saqlash
+    </button>
+
+    <a href="/patients">
+        Orqaga
+    </a>
+
+</form>
+
+{% endblock %}

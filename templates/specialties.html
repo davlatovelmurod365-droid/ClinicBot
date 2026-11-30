@@ -1,0 +1,57 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="table-container">
+
+    <h1>Mutaxassisliklar</h1>
+
+    <div style="margin-bottom: 20px;">
+        <a href="/specialties/add" class="btn">
+            ➕ Yangi mutaxassislik qo‘shish
+        </a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Klinika ID</th>
+                <th>Mutaxassislik nomi</th>
+                <th>Amallar</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row[0] }}</td>
+                <td>{{ row[1] }}</td>
+                <td>{{ row[2] }}</td>
+
+                <td>
+                    <a href="/specialties/{{ row[0] }}/edit"
+                       class="btn">
+                        ✏️ Tahrirlash
+                    </a>
+
+                    <form method="post"
+                          action="/specialties/{{ row[0] }}/delete"
+                          style="display:inline;"
+                          onsubmit="return confirm('Bu mutaxassislikni o‘chirishni tasdiqlaysizmi?');">
+
+                        <button type="submit" class="btn">
+                            🗑️ O‘chirish
+                        </button>
+
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}
