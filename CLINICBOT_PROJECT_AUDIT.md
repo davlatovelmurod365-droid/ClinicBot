@@ -130,7 +130,7 @@ Hozirgi yozuvlar soni:
 
 ### 6.2. Ochiq qolgan, Elmurodning qarori kerak
 
-**4 ta tahlil natijasi (ID 2, 3, 4, 6) bir klinikada, bemorining o'zi esa boshqa klinikada turibdi.** Bemor ularni botda ko'rmaydi, begona klinika admini esa ko'radi. Tuzatish uchun haqiqiy ma'lumotni o'zgartirish kerak, shuning uchun tegilmadi.
+**4 ta tahlil natijasi (ID 2, 3, 4, 6) bir klinikada, bemorining o'zi esa boshqa klinikada turibdi.** Endi ularni klinika adminlari ham, botlar ham ko'rsatmaydi, faqat Platform Admin ko'radi. Bemorga ko'rinishi uchun natijani to'g'ri klinikaga o'tkazish kerak. Tuzatish uchun haqiqiy ma'lumotni o'zgartirish kerak, shuning uchun tegilmadi.
 
 ### 6.3. Ehtiyot bo'ling
 
