@@ -49,3 +49,5 @@ Thumbs.db
 
 # Baza sxemasi (ma'lumotsiz) repositoryda saqlanadi
 !db/schema.sql
+!db/migrations/*.sql
+!deploy/*.sql

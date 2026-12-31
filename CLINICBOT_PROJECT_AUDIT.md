@@ -184,7 +184,7 @@ Bazadagi 4 ta natija (ID 2, 3, 4, 6) o'zgartirilmadi. Ularni endi hech bir klini
 | 8 | Uch tilni to'liq yoqish: qabul, natijalar va klinika haqida bo'limlarini tarjima qilish | DONE |
 | 9 | Barcha klinikalarda mutaxassisliklarni bazadan olish | DONE |
 | 10 | To'lov uchun umumiy tuzilma (`services/payments.py`, `repositories/payment_repository.py`) | DONE; Click yoki Payme'ni ulash BLOCKED (provayder va kalitlar kerak) |
-| 11 | Baza migrationlari, indexlar, cheklovlar (`migrate.py`, `db/migrations`) | DONE sinov bazasida; haqiqiy bazaga qo'llash Elmurodning ruxsatini kutmoqda |
+| 11 | Baza migrationlari, indexlar, cheklovlar (`migrate.py`, `db/migrations`) | DONE; 2026-12-31 da asosiy bazaga ham qo'llandi, 4 ta aralash natija bemorning klinikasiga o'tkazildi |
 | 12 | Panel dizayni, telefon ko'rinishi, dashboard raqamlari, ish jadvalini tekshirish | DONE; haqiqiy telefonda NEEDS TESTING |
 | 13 | Backup, logging, harakatlar jurnali | DONE; kunlik backup sozlamasi `deploy/` da tayyor, hali yoqilmagan |
 | 14 | Server uchun konfiguratsiya va hujjat (`deploy/`) | NEEDS TESTING: haqiqiy serverda sinalmagan |
