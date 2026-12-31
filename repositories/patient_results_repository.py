@@ -2,6 +2,19 @@
 from database import fetch_all_with_columns, fetch_one, get_connection
 
 
+# Natija faqat bemori ham shu klinikada bo'lsa ko'rinadi va o'zgaradi.
+# Bemori boshqa klinikaga o'tib qolgan natijani hech bir klinika admini
+# ko'rmaydi, uni faqat Platform Admin tuzata oladi.
+OWN_PATIENT = """
+    AND EXISTS (
+        SELECT 1
+        FROM patients p
+        WHERE p.id = patient_results.patient_id
+          AND p.clinic_id = patient_results.clinic_id
+    )
+"""
+
+
 # =========================
 # READ - BARCHA NATIJALAR
 # =========================
@@ -21,8 +34,7 @@ def get_all_patient_results(clinic_id=None):
         SELECT *
         FROM patient_results
         WHERE clinic_id = %s
-        ORDER BY id DESC
-    """
+    """ + OWN_PATIENT + " ORDER BY id DESC"
 
     return fetch_all_with_columns(query, (clinic_id,))
 
@@ -51,8 +63,7 @@ def get_results_by_patient(patient_id, clinic_id=None):
         FROM patient_results
         WHERE patient_id = %s
           AND clinic_id = %s
-        ORDER BY result_date DESC, id DESC
-    """
+    """ + OWN_PATIENT + " ORDER BY result_date DESC, id DESC"
 
     return fetch_all_with_columns(
         query,
@@ -80,7 +91,7 @@ def get_patient_result_by_id(result_id, clinic_id=None):
         FROM patient_results
         WHERE id = %s
           AND clinic_id = %s
-    """
+    """ + OWN_PATIENT
 
     return fetch_one(
         query,
@@ -237,7 +248,7 @@ def update_patient_result(
                         doctor_name = %s
                     WHERE id = %s
                       AND clinic_id = %s
-                """
+                """ + OWN_PATIENT
 
                 params = (
                     patient_id,
@@ -291,7 +302,7 @@ def delete_patient_result(result_id, clinic_id=None):
                     DELETE FROM patient_results
                     WHERE id = %s
                       AND clinic_id = %s
-                """
+                """ + OWN_PATIENT
 
                 params = (result_id, clinic_id)
 

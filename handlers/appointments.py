@@ -238,7 +238,8 @@ def get_patient_appointments(clinic_id, patient_telegram_id):
             a.status,
             a.payment_status
         FROM appointments AS a
-        JOIN doctors AS d ON d.id = a.doctor_id
+        JOIN doctors AS d
+          ON d.id = a.doctor_id AND d.clinic_id = a.clinic_id
         WHERE a.clinic_id = %s
           AND a.patient_telegram_id = %s
           AND a.status IN ('pending', 'confirmed')

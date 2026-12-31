@@ -1,6 +1,75 @@
 """Mutaxassislik bo'yicha shikoyatlar ro'yxatining tarjimalari."""
 
 COMPLAINTS = {
+    "uz": {
+        "Oftalmolog": [
+            "Ko'rish xiralashishi",
+            "Ko'z og'rig'i",
+            "Ko'z qizarishi",
+            "Ko'z yoshlanishi",
+            "Ko'rish pasayishi",
+        ],
+        "LOR": [
+            "Quloq og'rig'i",
+            "Eshitish pasayishi",
+            "Burun bitishi",
+            "Tomoq og'rig'i",
+            "Burun bo'shliqlari bilan bog'liq shikoyatlar",
+        ],
+        "Terapevt": [
+            "Isitma",
+            "Yo'tal",
+            "Holsizlik",
+            "Bosh og'rig'i",
+            "Umumiy sog'liq muammolari",
+        ],
+        "Xirurg": [
+            "Jarohatlar",
+            "Yiringli yaralar",
+            "Qorin sohasidagi ayrim og'riqlar",
+            "Jarrohlik ko'rigini talab qiladigan holatlar",
+        ],
+        "Kardiolog": [
+            "Qon bosimi bilan bog'liq muammolar",
+            "Yurak sohasidagi og'riqlar",
+            "Yurak urishining tezlashishi",
+            "Yurak ritmining buzilishi",
+            "Hansirash va tez charchash",
+        ],
+        "Travmatolog": [
+            "Suyak va bo'g'im og'riqlari",
+            "Lat yeyish",
+            "Pay cho'zilishi",
+            "Sinishdan shubhalanish",
+            "Harakatlanishdagi qiyinchiliklar",
+        ],
+        "Pediatr": [
+            "Bolalarda isitma",
+            "Yo'tal va shamollash",
+            "Ovqat hazm qilish muammolari",
+            "Bolaning rivojlanishi bo'yicha maslahat",
+            "Bolalar salomatligi bilan bog'liq shikoyatlar",
+        ],
+        "Urolog": [
+            "Siydik chiqarishda qiyinchilik",
+            "Tez-tez siyish",
+            "Buyrak sohasi og'rig'i",
+            "Erkaklar salomatligi bilan bog'liq shikoyatlar",
+        ],
+        "Ginekolog": [
+            "Hayz sikli buzilishi",
+            "Pastki qorin og'rig'i",
+            "Homiladorlikni kuzatish",
+            "Ayollar salomatligi bilan bog'liq shikoyatlar",
+        ],
+        "Nevrolog": [
+            "Bosh og'rig'i",
+            "Bosh aylanishi",
+            "Bel og'rig'i",
+            "Qo'l-oyoqlarda uvishish",
+            "Uyqu bilan bog'liq shikoyatlar",
+        ],
+    },
     "uz_cyrl": {
         "Oftalmolog": [
             "Кўриш хиралашиши",
@@ -142,6 +211,6 @@ COMPLAINTS = {
 }
 
 
-def get_complaints(specialty_key, uzbek_texts, language):
-    """Tarjima bo'lmasa, asl o'zbekcha ro'yxatni qaytaradi."""
-    return COMPLAINTS.get(language, {}).get(specialty_key, uzbek_texts)
+def get_complaints(specialty_key, language):
+    """Bu mutaxassislik uchun ro'yxat bo'lmasa, bo'sh ro'yxat qaytadi."""
+    return COMPLAINTS.get(language, COMPLAINTS["uz"]).get(specialty_key, [])

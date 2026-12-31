@@ -84,10 +84,11 @@ Hozirgi yozuvlar soni:
 | Dinamik menyu | DONE | |
 | Bot bo'limlari va natijalar | DONE | soxta Telegram bilan |
 | Haqiqiy Telegram bilan ishlash | NEEDS TESTING | tokenlar ochiladi, lekin Telegram'da sinalmadi |
-| Qabulga yozilish (bot) | PARTIALLY DONE | faqat 1-klinikada yoqilgan |
+| Qabulga yozilish (bot) | DONE | har bir klinika "Klinika sozlamalari" sahifasida yoqadi yoki o'chiradi; kun va vaqt tugma bilan tanlanadi; hozir faqat 1-klinikada yoqiq |
 | Qabullar sahifasi (panel) | DONE | ko'rish, filtr, tasdiqlash, yakunlash, bekor qilish; izolyatsiya sinaldi |
 | Qabul holati o'zgarganda bemorga xabar | NOT DONE | bemor yangi holatni "Mening qabullarim" bo'limida ko'radi |
-| Til o'zgartirish | PARTIALLY DONE | til bazaga saqlanadi, lekin router ulanmagan va tugma yashirilgan |
+| Til o'zgartirish | DONE | o'zbek lotin, o'zbek kirill, rus; har bir bemor va klinika uchun alohida saqlanadi. Klinika o'zi kiritgan nom va tavsiflar tarjima qilinmaydi |
+| Klinikalar ma'lumotini ajratish | DONE | 6.4-bo'limga qarang |
 | Demo to'lov | PARTIALLY DONE | pul yechilmaydi, bemorga demo ekani yoziladi |
 | Haqiqiy to'lov | BLOCKED | provayder (Click, Payme va h.k.) va kalitlari kerak |
 | AI yordamchi | NEEDS TESTING | kod bor; Gemini'ga so'rov yuborilmadi, chunki xarajat bo'lishi mumkin |
@@ -99,11 +100,11 @@ Hozirgi yozuvlar soni:
 |---|---|---|---|
 | Import ishlaydimi? | Ha | Ha | Ha |
 | Baza bilan bog'langanmi? | Ha | Ha | Ha |
-| Router ulanganmi? | Ha | **Yo'q** | Qabul ichida |
-| State va tugmalar to'g'rimi? | Tuzatildi | Sinalmadi | Ha |
+| Router ulanganmi? | Ha | Ha (keyin ulandi) | Qabul ichida |
+| State va tugmalar to'g'rimi? | Tuzatildi | Ha | Ha |
 | Xatolar boshqariladimi? | Tuzatildi | Ha | Ha |
 | Izolyatsiya bormi? | Ha | Ha | Ha |
-| Testdan o'tdimi? | Ha | Faqat saqlash | Begona to'lovni rad etish sinaldi |
+| Testdan o'tdimi? | Ha | Ha | Begona to'lovni rad etish sinaldi |
 
 ## 6. Topilgan xatolar
 
@@ -135,6 +136,19 @@ Hozirgi yozuvlar soni:
 
 `test_patients.py`, `test_diagnostics.py`, `test_laboratory.py`, `test_treatment.py`, `test_operations.py`, `test_patient_results.py` va `check_db.py` **haqiqiy bazaga** yozadi. Ularni ishga tushirmang. `pytest` buyrug'i endi faqat `tests/` papkasini ishlatadi.
 
+### 6.4. Klinikalar ma'lumotini ajratish
+
+Panelning barcha sahifalari, botning barcha bo'limlari va AI'ga beriladigan ma'lumot tekshirildi. Topilgan va yopilgan joylar:
+
+| # | Muammo | Yechim | Fayl |
+|---|---|---|---|
+| 1 | Bemori boshqa klinikada bo'lgan natija o'zi yozilgan klinika admin panelida ko'rinardi | Natija faqat bemori ham shu klinikada bo'lsa ko'rinadi, tahrirlanadi va o'chiriladi | `repositories/patient_results_repository.py` |
+| 2 | Bemor o'chirilsa, unga yozilgan boshqa klinika natijasi ham o'chib ketardi | Clinic Admin uchun bunday o'chirish rad etiladi | `repositories/patients_repository.py` |
+| 3 | 1 va 2-klinika botida mutaxassisliklar kod ichidagi umumiy ro'yxatdan chiqardi, yangi klinika ham shu ro'yxatni ko'rsatardi | Har bir bot faqat o'z klinikasining mutaxassisliklarini bazadan oladi | `handlers/doctors.py` |
+| 4 | Boshqa klinika shifokoriga qabul saqlashni kod o'zi tekshirmasdi (bunday yozuv bazada yo'q) | Saqlashdan oldin tekshiriladi | `repositories/appointment_repository.py` |
+
+Bazadagi 4 ta natija (ID 2, 3, 4, 6) o'zgartirilmadi. Ularni endi hech bir klinika admini va bot ko'rsatmaydi, faqat Platform Admin ko'radi va tuzata oladi.
+
 ## 7. Xavfsizlik
 
 | Talab | Status | Izoh |
@@ -163,9 +177,9 @@ Hozirgi yozuvlar soni:
 | 4 | Panel xatolari, ruxsatlar, izolyatsiya | DONE |
 | 5 | Asosiy xavfsizlik | DONE |
 | 6 | Panelda qabullar sahifasi: ko'rish, tasdiqlash, bekor qilish | DONE |
-| 7 | Qabulga yozilishni har bir klinika uchun paneldan yoqish; sanani tugma bilan tanlash | PENDING |
-| 8 | Uch tilni to'liq yoqish: qabul, natijalar va klinika haqida bo'limlarini tarjima qilish | PENDING |
-| 9 | Barcha klinikalarda mutaxassisliklarni bazadan olish (hozir 1 va 2 da kod ichida yozilgan) | PENDING |
+| 7 | Qabulga yozilishni har bir klinika uchun paneldan yoqish; sanani tugma bilan tanlash | DONE |
+| 8 | Uch tilni to'liq yoqish: qabul, natijalar va klinika haqida bo'limlarini tarjima qilish | DONE |
+| 9 | Barcha klinikalarda mutaxassisliklarni bazadan olish | DONE |
 | 10 | To'lov uchun umumiy tuzilma; provayder tanlangach ulash | PENDING, ulash BLOCKED |
 | 11 | Baza migrationlari, indexlar, cheklovlar | PENDING |
 | 12 | Panel dizayni, mobil ko'rinish, statistika | PENDING |
@@ -177,7 +191,7 @@ Hozirgi yozuvlar soni:
 
 | Bosqich | Natija |
 |---|---|
-| Tuzatishdan keyin | 60 ta testning hammasi o'tdi |
+| Oxirgi holat | 86 ta testning hammasi o'tdi |
 | Haqiqiy server, test bazasi bilan | login, forma, 404 sahifasi va begona saytdan himoya ishladi |
 | Haqiqiy baza, faqat o'qish | AI konteksti 3 klinikada, 49 ta ish jadvali va 3 ta token o'qildi |
 

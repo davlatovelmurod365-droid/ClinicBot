@@ -309,10 +309,13 @@ def patients_delete(
 ):
     clinic_id = get_user_clinic_id(request)
 
-    delete_patient(
-        patient_id,
-        clinic_id
-    )
+    try:
+        delete_patient(
+            patient_id,
+            clinic_id
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
 
     return RedirectResponse(
         url="/patients",

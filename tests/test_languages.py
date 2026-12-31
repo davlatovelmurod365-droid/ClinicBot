@@ -23,9 +23,8 @@ def test_every_text_is_translated(locale):
 
 @pytest.mark.parametrize("language", ["uz_cyrl", "ru"])
 def test_complaints_are_translated(language):
-    from handlers.doctors import specialties
     from services.complaints import COMPLAINTS
-    assert {k: len(v["complaints"]) for k, v in specialties.items()} == {
+    assert {k: len(v) for k, v in COMPLAINTS["uz"].items()} == {
         k: len(v) for k, v in COMPLAINTS[language].items()}
 
 

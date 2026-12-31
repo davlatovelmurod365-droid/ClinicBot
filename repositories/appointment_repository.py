@@ -42,6 +42,14 @@ def create_appointment(
 
     try:
         with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT 1 FROM doctors WHERE id = %s AND clinic_id = %s",
+                (doctor_id, clinic_id),
+            )
+
+            if cursor.fetchone() is None:
+                raise ValueError("Shifokor ushbu klinikaga tegishli emas!")
+
             # Bir klinika, shifokor va sana uchun navbat ajratishni
             # ketma-ket bajarish orqali parallel yozilishlarda takrorlanishni oldini olamiz.
             lock_key = f"{doctor_id}:{appointment_date}"
@@ -145,7 +153,7 @@ def get_appointments(
             p.payment_method
         FROM appointments a
         JOIN clinics c ON c.id = a.clinic_id
-        JOIN doctors d ON d.id = a.doctor_id
+        JOIN doctors d ON d.id = a.doctor_id AND d.clinic_id = a.clinic_id
         LEFT JOIN payments p ON p.appointment_id = a.id
         WHERE """ + " AND ".join(conditions) + """
         ORDER BY a.appointment_date, a.appointment_time, a.id

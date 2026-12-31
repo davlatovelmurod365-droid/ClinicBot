@@ -261,6 +261,28 @@ def delete_patient(patient_id, clinic_id=None):
                 if not isinstance(clinic_id, int) or clinic_id <= 0:
                     raise ValueError("Klinika ID noto'g'ri!")
 
+                # Bemor o'chsa, natijalari ham o'chadi (ON DELETE CASCADE).
+                # Ular orasida boshqa klinikaniki bo'lsa, ruxsat berilmaydi.
+                cursor.execute(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM patients p
+                        JOIN patient_results r ON r.patient_id = p.id
+                        WHERE p.id = %s
+                          AND p.clinic_id = %s
+                          AND r.clinic_id <> p.clinic_id
+                    )
+                    """,
+                    (patient_id, clinic_id)
+                )
+
+                if cursor.fetchone()[0]:
+                    raise ValueError(
+                        "Bu bemorni o'chirib bo'lmaydi. "
+                        "Platforma administratoriga murojaat qiling."
+                    )
+
                 query = """
                     DELETE FROM patients
                     WHERE id = %s
