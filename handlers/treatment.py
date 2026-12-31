@@ -161,7 +161,7 @@ async def treatment_handler(message: Message):
     title = tr(
         language,
         "treatment",
-        "💊 DAVOLASH VA MUOLAJALAR"
+        "Davolash va muolajalar"
     )
 
     prompt = tr(
@@ -256,12 +256,12 @@ async def treatment_detail_handler(message: Message):
         price_label = tr(language, "price", "Narxi")
 
         response = (
-            f"💊 {name}\n\n"
-            f"⚕️ {category_label}: {category}\n\n"
-            f"📌 {description_label}:\n{description}\n\n"
-            f"⏱ {duration_label}: {duration}\n\n"
-            f"📋 {preparation_label}:\n{preparation}\n\n"
-            f"💰 {price_label}: {price_text}"
+            f"{name}\n\n"
+            f"{category_label}: {category}\n\n"
+            f"{description_label}:\n{description}\n\n"
+            f"{duration_label}: {duration}\n\n"
+            f"{preparation_label}:\n{preparation}\n\n"
+            f"{price_label}: {price_text}"
         )
 
         await message.answer(

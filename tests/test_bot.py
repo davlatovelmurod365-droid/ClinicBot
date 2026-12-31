@@ -90,7 +90,7 @@ def book(bot, day=None, time="10:00", name="Ali Valiyev"):
     bot.send(time)
     bot.send(name)
     bot.send("+998901234567")
-    return bot.send("✅ Tasdiqlash")
+    return bot.send("Tasdiqlash")
 
 
 def test_booking_and_cancel(chat, db):
@@ -99,7 +99,7 @@ def test_booking_and_cancel(chat, db):
     appointment, clinic = db.execute("SELECT id, clinic_id FROM appointments").fetchone()
     assert clinic == 1
     bot.send("📋 Mening qabullarim")
-    button = next(b for b in bot.buttons() if b.startswith("❌ Bekor qilish #"))
+    button = next(b for b in bot.buttons() if b.startswith("Bekor qilish #"))
     bot.send(button)
     assert db.execute("SELECT status FROM appointments").fetchone()[0] == "cancelled"
 
@@ -136,10 +136,10 @@ def test_menu_button_leaves_booking(chat, db):
     """Yozilish paytida menyu yoki /start bosilsa, bot qotib qolmasligi kerak."""
     bot = chat(1)
     bot.send("📅 Qabulga yozilish")
-    assert "SHIFOKORLAR" in bot.send("👨‍⚕️ Shifokorlar")
+    assert "Shifokorlar bo" in bot.send("👨‍⚕️ Shifokorlar")
     bot.send("📅 Qabulga yozilish")
     bot.send("/start")
-    assert "SHIFOKORLAR" in bot.send("👨‍⚕️ Shifokorlar")
+    assert "Shifokorlar bo" in bot.send("👨‍⚕️ Shifokorlar")
 
 
 def test_contact_and_non_text_during_booking(chat, db):
@@ -152,7 +152,7 @@ def test_contact_and_non_text_during_booking(chat, db):
         bot.send(text)
     assert bot.send(None)          # ism o'rniga rasm yoki stiker
     bot.send("Ali Valiyev")
-    assert "TEKSHIRING" in bot.send(contact={
+    assert "tekshiring" in bot.send(contact={
         "phone_number": "998901234567", "first_name": "A", "user_id": 500})
 
 

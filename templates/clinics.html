@@ -1,115 +1,46 @@
-
 {% extends "base.html" %}
+{% from "_tables.html" import page_head, row_actions %}
 
 {% block content %}
 
-<div class="table-container">
+{% set is_platform = request.session.get("role") == "platform_admin" %}
 
-    <h1>🏥 Klinikalar</h1>
+{{ page_head("Klinikalar", rows|length ~ " ta klinika", "/clinics/add", "Klinika qo'shish") }}
 
-    <a href="/clinics/add" class="btn">
-        ➕ Yangi klinika qo'shish
-    </a>
-
-    <table>
-        <thead>
-            <tr>
-                {% for column in columns %}
-                <th>{{ column|column_label }}</th>
-                {% endfor %}
-
-                <th>🤖 AI yordamchi</th>
-                <th>Amallar</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for row in rows %}
-            <tr>
-
-                {% for value in row %}
-                <td>{{ value|cell }}</td>
-                {% endfor %}
-
-                <!-- AI holati va boshqaruvi -->
-                <td>
-                    {% if ai_statuses.get(row[0], false) %}
-
-                        <span style="color: green; font-weight: bold;">
-                            🟢 Yoqilgan
-                        </span>
-
-                        <form
-                            action="/clinics/{{ row[0] }}/ai"
-                            method="post"
-                            style="display:inline; margin-left: 8px;"
-                        >
-                            <input
-                                type="hidden"
-                                name="ai_enabled"
-                                value="false"
-                            >
-
-                            <button type="submit">
-                                O'chirish
-                            </button>
-                        </form>
-
-                    {% else %}
-
-                        <span style="color: red; font-weight: bold;">
-                            🔴 O'chirilgan
-                        </span>
-
-                        <form
-                            action="/clinics/{{ row[0] }}/ai"
-                            method="post"
-                            style="display:inline; margin-left: 8px;"
-                        >
-                            <input
-                                type="hidden"
-                                name="ai_enabled"
-                                value="true"
-                            >
-
-                            <button type="submit">
-                                Yoqish
-                            </button>
-                        </form>
-
-                    {% endif %}
-                </td>
-
-                <!-- Asosiy amallar -->
-                <td>
-                    <a href="/clinics/{{ row[0] }}/edit">
-                        ✏️ Tahrirlash
-                    </a>
-
-                    <form
-                        action="/clinics/{{ row[0] }}/delete"
-                        method="post"
-                        style="display:inline;"
-                        onsubmit="return confirm('Klinikani o‘chirishga ishonchingiz komilmi?');"
-                    >
-                        <button type="submit">
-                            🗑️ O'chirish
-                        </button>
-                    </form>
-                </td>
-
-            </tr>
-
-            {% else %}
-            <tr>
-                <td colspan="{{ columns|length + 2 }}">
-                    Hozircha klinikalar mavjud emas.
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-</div>
+<table class="stack-on-phone">
+    <thead>
+        <tr>
+            <th>Klinika</th>
+            <th>ID</th>
+            <th>Telefon</th>
+            <th>Ish vaqti</th>
+            <th>AI yordamchi</th>
+            <th>Amallar</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        {% set clinic = dict(zip(columns, row)) %}
+        {% set ai_on = ai_statuses.get(clinic.id, false) %}
+        <tr>
+            <td><strong>{{ clinic.name }}</strong><small>{{ clinic.address|cell }}</small></td>
+            <td data-label="ID">{{ clinic.id }}</td>
+            <td data-label="Telefon" class="nowrap">{{ clinic.phone|cell }}</td>
+            <td data-label="Ish vaqti">{{ clinic.working_hours|cell }}</td>
+            <td data-label="AI yordamchi">
+                <form action="/clinics/{{ clinic.id }}/ai" method="post" class="switch">
+                    <input type="hidden" name="ai_enabled" value="{{ 'false' if ai_on else 'true' }}">
+                    <span class="status {% if ai_on %}status-completed{% endif %}">{{ "Yoqilgan" if ai_on else "O'chiq" }}</span>
+                    <button type="submit" class="btn-secondary">{{ "To'xtatish" if ai_on else "Yoqish" }}</button>
+                </form>
+            </td>
+            <td>{{ row_actions("/clinics/" ~ clinic.id ~ "/edit", "/clinics/" ~ clinic.id ~ "/delete",
+                               "Klinikani o‘chirishga ishonchingiz komilmi?") }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty">Hali klinika qo'shilmagan.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
 
 {% endblock %}

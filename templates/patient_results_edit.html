@@ -2,15 +2,16 @@
 
 {% block content %}
 
-<h1>✏️ Tahlil natijasini tahrirlash</h1>
+<h1>Tahlil natijasini tahrirlash</h1>
 
+<section class="card form-card">
 <form action="/patient-results/edit/{{ result[0] }}"
       method="post">
 
     {% if is_platform_admin %}
-        <label>Klinika:</label>
+        <label for="clinic_id">Klinika</label>
 
-        <select name="clinic_id" required>
+        <select id="clinic_id" name="clinic_id" required>
             {% for clinic in clinics %}
                 <option value="{{ clinic[0] }}"
                     {% if clinic[0] == result[1] %}selected{% endif %}>
@@ -20,8 +21,8 @@
         </select>
     {% endif %}
 
-    <label>Bemor:</label>
-    <select name="patient_id" required>
+    <label for="patient_id">Bemor</label>
+    <select id="patient_id" name="patient_id" required>
 
         {% for patient in patients %}
         <option value="{{ patient[0] }}"
@@ -32,35 +33,32 @@
 
     </select>
 
-    <label>Tahlil nomi:</label>
-    <input type="text"
+    <label for="test_name">Tahlil nomi</label>
+    <input id="test_name" type="text"
            name="test_name"
            value="{{ result[3] }}"
            required>
 
-    <label>Tahlil natijasi:</label>
-    <textarea name="result_text"
+    <label for="result_text">Tahlil natijasi</label>
+    <textarea id="result_text" name="result_text"
               rows="5"
               required>{{ result[4] }}</textarea>
 
-    <label>Tahlil sanasi:</label>
-    <input type="date"
+    <label for="result_date">Tahlil sanasi</label>
+    <input id="result_date" type="date"
            name="result_date"
            value="{{ result[5] or '' }}">
 
-    <label>Shifokor:</label>
-    <input type="text"
+    <label for="doctor_name">Shifokor</label>
+    <input id="doctor_name" type="text"
            name="doctor_name"
            value="{{ result[6] or '' }}">
 
-    <button type="submit">
-        💾 O'zgarishlarni saqlash
-    </button>
-
-    <a href="/patient-results">
-        ⬅️ Orqaga
-    </a>
-
+    <div class="form-actions">
+        <button type="submit">O'zgarishlarni saqlash</button>
+        <a href="/patient-results" class="btn btn-secondary">Bekor qilish</a>
+    </div>
 </form>
+</section>
 
 {% endblock %}

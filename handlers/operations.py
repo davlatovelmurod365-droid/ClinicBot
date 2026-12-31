@@ -225,7 +225,7 @@ async def operations_handler(message: Message):
     title = tr(
         language,
         "operations",
-        "🏥 OPERATSIYALAR BO'LIMI"
+        "Operatsiyalar bo'limi"
     )
 
     prompt = tr(
@@ -306,7 +306,7 @@ async def operation_category_handler(message: Message):
     )
 
     await message.answer(
-        f"⚕️ {selected_category}\n\n{prompt}",
+        f"{selected_category}\n\n{prompt}",
         reply_markup=make_operations_keyboard(
             category_operations,
             language
@@ -397,26 +397,26 @@ async def operation_detail_handler(message: Message):
 
     warning = {
         "uz": (
-            "⚠️ Operatsiya zarurati, xavflari, tayyorgarligi "
+            "Operatsiya zarurati, xavflari, tayyorgarligi "
             "va yakuniy narxi shifokor ko'rigidan so'ng belgilanadi."
         ),
         "uz_cyrl": (
-            "⚠️ Операция зарурати, хавфлари, тайёргарлиги "
+            "Операция зарурати, хавфлари, тайёргарлиги "
             "ва якуний нархи шифокор кўригидан сўнг белгиланади."
         ),
         "ru": (
-            "⚠️ Необходимость операции, риски, подготовка "
+            "Необходимость операции, риски, подготовка "
             "и окончательная стоимость определяются после осмотра врача."
         ),
     }.get(language)
 
     response = (
-        f"🏥 {name}\n\n"
-        f"⚕️ {category_label}: {category}\n\n"
-        f"📌 {description_label}:\n{description}\n\n"
-        f"📋 {preparation_label}:\n{preparation}\n\n"
-        f"⏱ {duration_label}: {duration}\n\n"
-        f"💰 {price_label}: {price}\n\n"
+        f"{name}\n\n"
+        f"{category_label}: {category}\n\n"
+        f"{description_label}:\n{description}\n\n"
+        f"{preparation_label}:\n{preparation}\n\n"
+        f"{duration_label}: {duration}\n\n"
+        f"{price_label}: {price}\n\n"
         f"{warning}"
     )
 

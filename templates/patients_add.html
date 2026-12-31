@@ -1,16 +1,16 @@
-
 {% extends "base.html" %}
 
 {% block content %}
 
-<h1>➕ Yangi bemor qo'shish</h1>
+<h1>Yangi bemor qo'shish</h1>
 
+<section class="card form-card">
 <form action="/patients/add" method="post">
 
     {% if is_platform_admin %}
-        <label>Klinika:</label>
+        <label for="clinic_id">Klinika</label>
 
-        <select name="clinic_id" required>
+        <select id="clinic_id" name="clinic_id" required>
             <option value="">Klinikani tanlang</option>
 
             {% for clinic in clinics %}
@@ -23,33 +23,30 @@
         <p>Bemor sizning klinikangizga biriktiriladi.</p>
     {% endif %}
 
-    <label>Ism-familiya:</label>
-    <input type="text"
+    <label for="full_name">Ism-familiya</label>
+    <input id="full_name" type="text"
            name="full_name"
            required>
 
-    <label>Telefon raqami:</label>
-    <input type="text"
+    <label for="phone">Telefon raqami</label>
+    <input id="phone" type="text"
            name="phone"
            placeholder="+998901234567">
 
-    <label>Telegram ID:</label>
-    <input type="number"
+    <label for="telegram_id">Telegram ID</label>
+    <input id="telegram_id" type="number"
            name="telegram_id"
            placeholder="Telegram ID">
 
-    <label>Tug'ilgan sana:</label>
-    <input type="date"
+    <label for="birth_date">Tug'ilgan sana</label>
+    <input id="birth_date" type="date"
            name="birth_date">
 
-    <button type="submit">
-        Saqlash
-    </button>
-
-    <a href="/patients">
-        Orqaga
-    </a>
-
+    <div class="form-actions">
+        <button type="submit">Saqlash</button>
+        <a href="/patients" class="btn btn-secondary">Bekor qilish</a>
+    </div>
 </form>
+</section>
 
 {% endblock %}

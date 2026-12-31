@@ -1,16 +1,11 @@
 {% extends "base.html" %}
+{% from "_tables.html" import page_head, row_actions %}
 
 {% block content %}
 
 {% set is_platform = request.session.get("role") == "platform_admin" %}
 
-<header class="page-head">
-    <div>
-        <h1>Shifokorlar</h1>
-        <p>{{ rows|length }} ta shifokor</p>
-    </div>
-    <a href="/doctors/add" class="btn">Shifokor qo'shish</a>
-</header>
+{{ page_head("Shifokorlar", rows|length ~ " ta shifokor", "/doctors/add", "Shifokor qo'shish") }}
 
 <table class="stack-on-phone">
     <thead>
@@ -41,15 +36,8 @@
             <td data-label="Tajriba">{% if doctor.experience is none %}—{% else %}{{ doctor.experience }} yil{% endif %}</td>
             <td data-label="Telefon" class="nowrap">{{ doctor.phone|cell }}</td>
             <td data-label="Qabul narxi" class="number-cell">{{ doctor.consultation_price|cell }}{% if doctor.consultation_price is not none %} so'm{% endif %}</td>
-            <td>
-                <div class="row-actions">
-                    <a href="/doctors/{{ doctor.id }}/edit">Tahrirlash</a>
-                    <form action="/doctors/{{ doctor.id }}/delete" method="post"
-                          onsubmit="return confirm('Ushbu shifokorni o‘chirishga ishonchingiz komilmi?');">
-                        <button type="submit">O'chirish</button>
-                    </form>
-                </div>
-            </td>
+            <td>{{ row_actions("/doctors/" ~ doctor.id ~ "/edit", "/doctors/" ~ doctor.id ~ "/delete",
+                               "Ushbu shifokorni o‘chirishga ishonchingiz komilmi?") }}</td>
         </tr>
         {% else %}
         <tr>

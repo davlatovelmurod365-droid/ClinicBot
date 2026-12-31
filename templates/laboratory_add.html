@@ -1,15 +1,11 @@
-
 {% extends "base.html" %}
 
 {% block content %}
 
-<div class="page-header">
-    <h2>Yangi laboratoriya tahlili qo‘shish</h2>
-    <p>Laboratoriya tahlili ma’lumotlarini kiriting.</p>
-</div>
+<h1>Yangi laboratoriya tahlili qo‘shish</h1>
 
-<div class="form-container">
-    <form action="/laboratory/add" method="post">
+<section class="card form-card">
+<form action="/laboratory/add" method="post">
 
         {% if request.session.get("role") == "platform_admin" %}
         <div class="form-group">
@@ -80,17 +76,11 @@
             ></textarea>
         </div>
 
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">
-                Saqlash
-            </button>
-
-            <a href="/laboratory" class="btn btn-secondary">
-                Bekor qilish
-            </a>
-        </div>
-
-    </form>
-</div>
+    <div class="form-actions">
+        <button type="submit">Saqlash</button>
+        <a href="/laboratory" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
 
 {% endblock %}

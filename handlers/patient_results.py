@@ -304,7 +304,7 @@ async def receive_contact(message: Message):
     if existing_telegram_id and existing_telegram_id != telegram_id:
 
         await message.answer(
-            f"⚠️ {get_text(language, 'already_linked')}\n\n"
+            f"{get_text(language, 'already_linked')}\n\n"
             f"{get_text(language, 'contact_admin')}",
             reply_markup=clinic_menu
         )
@@ -338,7 +338,7 @@ async def receive_contact(message: Message):
 
     response_text = (
         f"{get_text(language, 'account_linked')}\n\n"
-        f"👤 {get_text(language, 'patient')}: {full_name}\n\n"
+        f"{get_text(language, 'patient')}: {full_name}\n\n"
         f"{next_step}"
     )
 
@@ -406,10 +406,10 @@ async def show_selected_test(message: Message):
         )
 
         result_message = (
-            f"🧪 {test_name}\n\n"
-            f"📅 {get_text(language, 'result_date')}: {date_text}\n\n"
-            f"📋 {get_text(language, 'result')}:\n{result_text}\n\n"
-            f"👨‍⚕️ {get_text(language, 'doctor')}: {doctor_name or get_text(language, 'not_specified')}"
+            f"{test_name}\n\n"
+            f"{get_text(language, 'result_date')}: {date_text}\n\n"
+            f"{get_text(language, 'result')}:\n{result_text}\n\n"
+            f"{get_text(language, 'doctor')}: {doctor_name or get_text(language, 'not_specified')}"
         )
 
         for part in split_message(result_message):
@@ -466,10 +466,10 @@ async def results_history(message: Message):
         )
 
         history_text += (
-            f"🧪 {test_name}\n"
-            f"📅 {date_text}\n"
-            f"📋 {result_text}\n"
-            f"👨‍⚕️ {doctor_name or get_text(language, 'not_specified')}\n\n"
+            f"{test_name}\n"
+            f"{date_text}\n"
+            f"{result_text}\n"
+            f"{doctor_name or get_text(language, 'not_specified')}\n\n"
         )
 
     for part in split_message(history_text):

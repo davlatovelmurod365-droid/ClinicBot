@@ -2,18 +2,15 @@
 
 {% block content %}
 
-<div class="page-header">
-    <h1>✏️ Laboratoriya tahlilini tahrirlash</h1>
-</div>
+<h1>Laboratoriya tahlilini tahrirlash</h1>
 
-<div class="form-container">
-
-    <form action="/laboratory/edit/{{ laboratory[0] }}" method="post">
+<section class="card form-card">
+<form action="/laboratory/edit/{{ laboratory[0] }}" method="post">
 
         {% if request.session.get("role") == "platform_admin" %}
         <div class="form-group">
-            <label>Klinika ID</label>
-            <input type="number"
+            <label for="clinic_id">Klinika ID</label>
+            <input id="clinic_id" type="number"
                    name="clinic_id"
                    value="{{ laboratory[1] }}"
                    required>
@@ -21,30 +18,30 @@
         {% endif %}
 
         <div class="form-group">
-            <label>Tahlil nomi</label>
-            <input type="text"
+            <label for="name">Tahlil nomi</label>
+            <input id="name" type="text"
                    name="name"
                    value="{{ laboratory[2] }}"
                    required>
         </div>
 
         <div class="form-group">
-            <label>Kategoriya</label>
-            <input type="text"
+            <label for="category">Kategoriya</label>
+            <input id="category" type="text"
                    name="category"
                    value="{{ laboratory[3] }}"
                    required>
         </div>
 
         <div class="form-group">
-            <label>Tavsif</label>
-            <textarea name="description"
+            <label for="description">Tavsif</label>
+            <textarea id="description" name="description"
                       rows="4">{{ laboratory[4] }}</textarea>
         </div>
 
         <div class="form-group">
-            <label>Narxi (so'm)</label>
-            <input type="number"
+            <label for="price">Narxi (so'm)</label>
+            <input id="price" type="number"
                    name="price"
                    value="{{ laboratory[5] }}"
                    step="0.01"
@@ -52,25 +49,16 @@
         </div>
 
         <div class="form-group">
-            <label>Tahlilga tayyorlanish</label>
-            <textarea name="preparation"
+            <label for="preparation">Tahlilga tayyorlanish</label>
+            <textarea id="preparation" name="preparation"
                       rows="4">{{ laboratory[6] }}</textarea>
         </div>
 
-        <div class="form-actions">
-
-            <button type="submit" class="btn btn-primary">
-                💾 O'zgarishlarni saqlash
-            </button>
-
-            <a href="/laboratory" class="btn btn-secondary">
-                Bekor qilish
-            </a>
-
-        </div>
-
-    </form>
-
-</div>
+    <div class="form-actions">
+        <button type="submit">O'zgarishlarni saqlash</button>
+        <a href="/laboratory" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
 
 {% endblock %}

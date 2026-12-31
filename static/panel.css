@@ -11,7 +11,7 @@
     --accent-dark: #314b55;
     --ground: #f1f3f3;       /* sahifa foni */
     --border: #d9dfe1;
-    --danger: #8c3f3a;
+    --danger: #6b5654;        /* o'chirish va bekor qilish */
     --wait: #7a5c22;         /* kutilmoqda */
     --done: #46654f;         /* yakunlandi */
 }
@@ -173,6 +173,7 @@ textarea:focus-visible {
 
 .page-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
@@ -221,11 +222,26 @@ textarea:focus-visible {
     background: var(--accent-dark);
 }
 
-/* O'chirish va bekor qilish: to'ldirilmagan tugma */
+/* Ikkinchi darajali tugma */
+
+.content .btn-secondary,
+.content form button.btn-secondary {
+    border-color: #c3ccd0;
+    background: white;
+    color: var(--ink);
+}
+
+.content .btn-secondary:hover,
+.content form button.btn-secondary:hover {
+    border-color: var(--accent);
+    background: #f1f3f3;
+}
+
+/* O'chirish va bekor qilish: to'ldirilmagan, bosiq jigarrang tugma */
 
 .content form[action*="/delete"] button,
 .content form button.cancel {
-    border-color: #dcc9c7;
+    border-color: #cdc6c4;
     background: white;
     color: var(--danger);
 }
@@ -233,7 +249,7 @@ textarea:focus-visible {
 .content form[action*="/delete"] button:hover,
 .content form button.cancel:hover {
     border-color: var(--danger);
-    background: #f9f3f2;
+    background: #f4f1f0;
 }
 
 /* =====================================
@@ -321,8 +337,7 @@ td form {
     gap: 14px;
 }
 
-.content .row-actions button,
-.content .appointment-actions button {
+.content .row-actions button {
     margin: 0;
 }
 
@@ -495,7 +510,6 @@ td form {
     accent-color: var(--accent);
 }
 
-.content form.appointment-filters select,
 .content form[method="get"] select,
 .content form[method="get"] input {
     width: auto;
@@ -510,6 +524,180 @@ td form {
 .content form[method="get"] button,
 .content form[method="get"] .btn {
     margin: 0;
+}
+
+.content form {
+    margin: 0;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.content form.filters {
+    margin-bottom: 20px;
+}
+
+.content .filters input {
+    min-width: 260px;
+}
+
+.card {
+    padding: 24px;
+}
+
+.form-card {
+    max-width: 680px;
+}
+
+.content .form-card > form {
+    max-width: none;
+}
+
+.content form label {
+    margin-top: 0;
+}
+
+.content .form-card input:not([type="checkbox"]),
+.content .form-card select,
+.content .form-card textarea {
+    margin-bottom: 16px;
+}
+
+.form-group {
+    margin-bottom: 4px;
+}
+
+.content label.check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.content label.check input {
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.content .form-actions button,
+.content .form-actions .btn {
+    margin: 0;
+}
+
+.switch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.content .switch button {
+    margin: 0;
+}
+
+/* Klinika sozlamalari */
+
+.section-head {
+    margin: 32px 0 12px;
+}
+
+.section-head h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.section-head p,
+.content .hint {
+    margin: 4px 0 0;
+    color: var(--muted);
+}
+
+.content .hint {
+    font-size: 13px;
+}
+
+.card .form-group {
+    margin-bottom: 18px;
+}
+
+.card form button {
+    margin: 4px 0 0;
+}
+
+.card form + form {
+    margin-top: 16px;
+}
+
+.options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 0 28px;
+    margin-bottom: 16px;
+}
+
+.content #bot-settings + .card form {
+    max-width: none;
+}
+
+.content form .option {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: start;
+    gap: 2px 12px;
+    margin: 0;
+    padding: 12px 0;
+    border-top: 1px solid #e8eced;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.content .option input {
+    margin: 4px 0 0;
+}
+
+.option strong {
+    font-weight: 600;
+}
+
+.option p {
+    grid-column: 2;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Xabarlar */
+
+.notice {
+    margin-bottom: 18px;
+    padding: 12px 16px;
+    border-left: 4px solid #b9c4c8;
+    background: #f4f6f6;
+}
+
+.notice p {
+    margin: 4px 0 0;
+}
+
+.notice-ok {
+    border-color: var(--done);
+}
+
+.notice-wait {
+    border-color: var(--wait);
+}
+
+.notice-error {
+    border-color: var(--danger);
+    background: #f4f1f0;
 }
 
 /* =====================================
@@ -596,9 +784,9 @@ td form {
 .login-error {
     margin-bottom: 18px;
     padding: 11px 14px;
-    border: 1px solid #dcc9c7;
+    border: 1px solid #cdc6c4;
     border-radius: 6px;
-    background: #f9f3f2;
+    background: #f4f1f0;
     color: var(--danger);
 }
 

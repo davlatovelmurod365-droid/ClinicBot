@@ -1,14 +1,14 @@
-
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container">
-    <h1>Yangi mutaxassislik qo‘shish</h1>
 
-    <form method="post">
+<h1>Yangi mutaxassislik qo‘shish</h1>
+
+<section class="card form-card">
+<form method="post">
         {% include "_clinic_select.html" %}
         <div class="form-group">
-            <label for="name">Mutaxassislik nomi:</label>
+            <label for="name">Mutaxassislik nomi</label>
             <input
                 type="text"
                 id="name"
@@ -18,8 +18,11 @@
             >
         </div>
 
+    <div class="form-actions">
         <button type="submit">Saqlash</button>
-        <a href="/specialties">Bekor qilish</a>
-    </form>
-</div>
+        <a href="/specialties" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
+
 {% endblock %}

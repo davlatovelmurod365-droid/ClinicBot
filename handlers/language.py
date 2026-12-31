@@ -64,7 +64,7 @@ def get_language_keyboard():
 async def show_language_selection(message: Message):
 
     await message.answer(
-        "🌐 Tilni tanlang / Выберите язык:",
+        "Tilni tanlang / Выберите язык:",
         reply_markup=get_language_keyboard()
     )
 

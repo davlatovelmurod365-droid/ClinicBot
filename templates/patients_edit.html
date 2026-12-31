@@ -1,17 +1,17 @@
-
 {% extends "base.html" %}
 
 {% block content %}
 
-<h1>✏️ Bemorni tahrirlash</h1>
+<h1>Bemorni tahrirlash</h1>
 
+<section class="card form-card">
 <form action="/patients/edit/{{ patient[0] }}"
       method="post">
 
     {% if is_platform_admin %}
-        <label>Klinika:</label>
+        <label for="clinic_id">Klinika</label>
 
-        <select name="clinic_id" required>
+        <select id="clinic_id" name="clinic_id" required>
             {% for clinic in clinics %}
             <option value="{{ clinic[0] }}"
                 {% if clinic[0] == patient[1] %}selected{% endif %}>
@@ -23,35 +23,32 @@
         <p>Bemor sizning klinikangizga biriktirilgan.</p>
     {% endif %}
 
-    <label>Ism-familiya:</label>
-    <input type="text"
+    <label for="full_name">Ism-familiya</label>
+    <input id="full_name" type="text"
            name="full_name"
            value="{{ patient[2] }}"
            required>
 
-    <label>Telefon raqami:</label>
-    <input type="text"
+    <label for="phone">Telefon raqami</label>
+    <input id="phone" type="text"
            name="phone"
            value="{{ patient[3] or '' }}">
 
-    <label>Telegram ID:</label>
-    <input type="number"
+    <label for="telegram_id">Telegram ID</label>
+    <input id="telegram_id" type="number"
            name="telegram_id"
            value="{{ patient[4] or '' }}">
 
-    <label>Tug'ilgan sana:</label>
-    <input type="date"
+    <label for="birth_date">Tug'ilgan sana</label>
+    <input id="birth_date" type="date"
            name="birth_date"
            value="{{ patient[5].isoformat() if patient[5] else '' }}">
 
-    <button type="submit">
-        O'zgarishlarni saqlash
-    </button>
-
-    <a href="/patients">
-        Orqaga
-    </a>
-
+    <div class="form-actions">
+        <button type="submit">O'zgarishlarni saqlash</button>
+        <a href="/patients" class="btn btn-secondary">Bekor qilish</a>
+    </div>
 </form>
+</section>
 
 {% endblock %}

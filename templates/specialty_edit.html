@@ -1,13 +1,13 @@
-
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container">
-    <h1>Mutaxassislikni tahrirlash</h1>
 
-    <form method="post">
+<h1>Mutaxassislikni tahrirlash</h1>
+
+<section class="card form-card">
+<form method="post">
         <div class="form-group">
-            <label for="name">Mutaxassislik nomi:</label>
+            <label for="name">Mutaxassislik nomi</label>
             <input
                 type="text"
                 id="name"
@@ -17,8 +17,11 @@
             >
         </div>
 
+    <div class="form-actions">
         <button type="submit">O‘zgarishlarni saqlash</button>
-        <a href="/specialties">Bekor qilish</a>
-    </form>
-</div>
+        <a href="/specialties" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
+
 {% endblock %}

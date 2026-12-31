@@ -1,0 +1,64 @@
+{# Ro'yxat sahifalarining umumiy qismlari #}
+
+{# Sahifa boshi: nomi, soni va qo'shish tugmasi #}
+{% macro page_head(title, note="", add_url="", add_text="") %}
+<header class="page-head">
+    <div>
+        <h1>{{ title }}</h1>
+        {% if note %}<p>{{ note }}</p>{% endif %}
+    </div>
+    {% if add_url %}<a href="{{ add_url }}" class="btn">{{ add_text }}</a>{% endif %}
+</header>
+{% endmacro %}
+
+{# Qator oxiridagi "Tahrirlash" va "O'chirish" #}
+{% macro row_actions(edit_url, delete_url, question) %}
+<div class="row-actions">
+    <a href="{{ edit_url }}">Tahrirlash</a>
+    <form action="{{ delete_url }}" method="post" data-question="{{ question }}"
+          onsubmit="return confirm(this.dataset.question);">
+        <button type="submit">O'chirish</button>
+    </form>
+</div>
+{% endmacro %}
+
+{# Diagnostika, laboratoriya, muolaja va operatsiyalar jadvali.
+   id_last: manzil /laboratory/edit/5 ko'rinishida; false bo'lsa /diagnostics/5/edit #}
+{% macro service_table(url, name_title, columns, rows, is_platform, question, empty_text, id_last=true) %}
+{% set has_duration = "duration" in columns %}
+<table class="stack-on-phone">
+    <thead>
+        <tr>
+            <th>{{ name_title }}</th>
+            {% if is_platform %}<th>Klinika ID</th>{% endif %}
+            <th>Tavsif</th>
+            {% if has_duration %}<th>Davomiyligi</th>{% endif %}
+            <th>Tayyorgarlik</th>
+            <th class="number-cell">Narxi</th>
+            <th>Amallar</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        {% set item = dict(zip(columns, row)) %}
+        <tr>
+            <td><strong>{{ item.name }}</strong><small>{{ item.category or "" }}</small></td>
+            {% if is_platform %}<td data-label="Klinika ID">{{ item.clinic_id }}</td>{% endif %}
+            <td data-label="Tavsif">{{ item.description|cell }}</td>
+            {% if has_duration %}<td data-label="Davomiyligi">{{ item.duration|cell }}</td>{% endif %}
+            <td data-label="Tayyorgarlik">{{ item.preparation|cell }}</td>
+            <td data-label="Narxi" class="number-cell">{{ item.price|cell }}{% if item.price is not none %} so'm{% endif %}</td>
+            <td>
+                {% if id_last %}
+                {{ row_actions(url ~ "/edit/" ~ item.id, url ~ "/delete/" ~ item.id, question) }}
+                {% else %}
+                {{ row_actions(url ~ "/" ~ item.id ~ "/edit", url ~ "/" ~ item.id ~ "/delete", question) }}
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty">{{ empty_text }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endmacro %}

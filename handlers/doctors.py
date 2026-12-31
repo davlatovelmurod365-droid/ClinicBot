@@ -129,12 +129,12 @@ def format_doctor(doctor, language):
     days = translate_days(doctor["working_days"] or not_specified, language)
 
     return (
-        f"👨‍⚕️ {doctor['full_name'] or not_specified}\n\n"
-        f"💼 {get_text(language, 'experience')}: {experience_text}\n"
-        f"📅 {get_text(language, 'working_days')}: {days}\n"
-        f"🕒 {get_text(language, 'working_time')}: "
+        f"{doctor['full_name'] or not_specified}\n\n"
+        f"{get_text(language, 'experience')}: {experience_text}\n"
+        f"{get_text(language, 'working_days')}: {days}\n"
+        f"{get_text(language, 'working_time')}: "
         f"{doctor['working_hours'] or not_specified}\n"
-        f"💰 {get_text(language, 'consultation_price')}: "
+        f"{get_text(language, 'consultation_price')}: "
         f"{format_money(doctor['consultation_price'], language)}\n"
     )
 
@@ -148,7 +148,7 @@ async def show_specialty_info(message: Message, specialty: str):
     columns, rows = get_doctors_by_specialty(specialty, clinic_id=clinic_id)
     doctors = [dict(zip(columns, row)) for row in rows]
 
-    response = f"🩺 {get_specialty_name(specialty, language).upper()}\n\n"
+    response = f"{get_specialty_name(specialty, language)}\n\n"
     complaints = get_complaints(specialty, language) if is_demo else []
 
     if complaints:
@@ -157,7 +157,7 @@ async def show_specialty_info(message: Message, specialty: str):
 
     if doctors:
         response += f"{get_text(language, 'clinic_specialists')}\n\n"
-        response += "\n━━━━━━━━━━━━━━\n\n".join(
+        response += "\n\n".join(
             f"{index}. {format_doctor(doctor, language)}"
             for index, doctor in enumerate(doctors, start=1)
         )

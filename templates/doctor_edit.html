@@ -2,42 +2,43 @@
 
 {% block content %}
 
-<div class="card">
-    <h1>✏️ Shifokor ma'lumotlarini tahrirlash</h1>
+<h1>Shifokor ma'lumotlarini tahrirlash</h1>
 
-    <form action="/doctors/{{ doctor[0] }}/edit" method="post">
+<section class="card form-card">
+<form action="/doctors/{{ doctor[0] }}/edit" method="post">
 
-        <label>Shifokor F.I.Sh.</label>
-        <input type="text" name="full_name"
+        <label for="full_name">Shifokor F.I.Sh.</label>
+        <input id="full_name" type="text" name="full_name"
                value="{{ doctor[2] }}" required>
 
-        <label>Mutaxassisligi</label>
-        <input type="text" name="specialty"
+        <label for="specialty">Mutaxassisligi</label>
+        <input id="specialty" type="text" name="specialty"
                value="{{ doctor[3] }}" required>
 
-        <label>Tajriba (yil)</label>
-        <input type="number" name="experience"
+        <label for="experience">Tajriba (yil)</label>
+        <input id="experience" type="number" name="experience"
                value="{{ doctor[4] }}" min="0" required>
 
-        <label>Telefon raqami</label>
-        <input type="text" name="phone"
+        <label for="phone">Telefon raqami</label>
+        <input id="phone" type="text" name="phone"
                value="{{ doctor[5] }}" required>
 
-        <label>Ish kunlari</label>
-        <input type="text" name="working_days" list="days"
+        <label for="working_days">Ish kunlari</label>
+        <input id="working_days" type="text" name="working_days" list="days"
                value="{{ doctor[6] }}" required>
 
-        <label>Ish vaqti</label>
-        <input type="text" name="working_hours" pattern="\D*\d{1,2}:\d{2}\D+\d{1,2}:\d{2}\D*" title="Namuna: 09:00 – 17:00"
+        <label for="working_hours">Ish vaqti</label>
+        <input id="working_hours" type="text" name="working_hours" pattern="\D*\d{1,2}:\d{2}\D+\d{1,2}:\d{2}\D*" title="Namuna: 09:00 – 17:00"
                value="{{ doctor[7] }}" required>
 
-        <label>Qabul narxi (so'm)</label>
-        <input type="number" name="consultation_price"
+        <label for="consultation_price">Qabul narxi (so'm)</label>
+        <input id="consultation_price" type="number" name="consultation_price"
                value="{{ doctor[8] }}" min="0" step="any" required>
 
-        <button type="submit">💾 O'zgarishlarni saqlash</button>
-
-        <a href="/doctors">Bekor qilish</a>
+    <div class="form-actions">
+        <button type="submit">O'zgarishlarni saqlash</button>
+        <a href="/doctors" class="btn btn-secondary">Bekor qilish</a>
+    </div>
 
         <datalist id="days">
             <option value="Dushanba – Juma"></option>
@@ -46,7 +47,7 @@
             <option value="Dushanba, Chorshanba, Juma"></option>
             <option value="Seshanba, Payshanba, Shanba"></option>
         </datalist>
-    </form>
-</div>
+</form>
+</section>
 
 {% endblock %}

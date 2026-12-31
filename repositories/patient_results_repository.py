@@ -23,7 +23,11 @@ def get_all_patient_results(clinic_id=None):
 
     if clinic_id is None:
         query = """
-            SELECT *
+            SELECT *, (
+                SELECT p.full_name
+                FROM patients p
+                WHERE p.id = patient_results.patient_id
+            ) AS patient_name
             FROM patient_results
             ORDER BY id DESC
         """
@@ -31,7 +35,11 @@ def get_all_patient_results(clinic_id=None):
         return fetch_all_with_columns(query)
 
     query = """
-        SELECT *
+        SELECT *, (
+                SELECT p.full_name
+                FROM patients p
+                WHERE p.id = patient_results.patient_id
+            ) AS patient_name
         FROM patient_results
         WHERE clinic_id = %s
     """ + OWN_PATIENT + " ORDER BY id DESC"

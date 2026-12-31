@@ -221,7 +221,7 @@ async def laboratory_handler(message: Message):
     title = tr(
         language,
         "laboratory",
-        "🧪 LABORATORIYA BO'LIMI"
+        "Laboratoriya bo'limi"
     )
 
     prompt = tr(
@@ -304,7 +304,7 @@ async def laboratory_category_handler(message: Message):
     )
 
     await message.answer(
-        f"🧫 {selected_category.upper()}\n\n{prompt}",
+        f"{selected_category}\n\n{prompt}",
         reply_markup=create_analysis_menu(
             analyses,
             language
@@ -385,11 +385,11 @@ async def laboratory_analysis_detail(message: Message):
         )
 
         response = (
-            f"🧪 {name}\n\n"
-            f"📂 {category_label}: {category}\n\n"
-            f"📌 {description_label}:\n{description}\n\n"
-            f"📋 {preparation_label}:\n{preparation}\n\n"
-            f"💰 {price_label}: {price_text}"
+            f"{name}\n\n"
+            f"{category_label}: {category}\n\n"
+            f"{description_label}:\n{description}\n\n"
+            f"{preparation_label}:\n{preparation}\n\n"
+            f"{price_label}: {price_text}"
         )
 
         await message.answer(

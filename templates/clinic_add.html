@@ -2,30 +2,28 @@
 
 {% block content %}
 
-<div class="card">
+<h1>Yangi klinika qo'shish</h1>
 
-    <h1>🏥 Yangi klinika qo'shish</h1>
+<section class="card form-card">
+<form action="/clinics/add" method="post">
 
-    <form action="/clinics/add" method="post">
+        <label for="name">Klinika nomi</label>
+        <input id="name" type="text" name="name" required>
 
-        <label>Klinika nomi</label>
-        <input type="text" name="name" required>
+        <label for="phone">Telefon raqami</label>
+        <input id="phone" type="text" name="phone" required>
 
-        <label>Telefon raqami</label>
-        <input type="text" name="phone" required>
+        <label for="address">Manzil</label>
+        <textarea id="address" name="address" required></textarea>
 
-        <label>Manzil</label>
-        <textarea name="address" required></textarea>
+        <label for="working_hours">Ish vaqti</label>
+        <input id="working_hours" type="text" name="working_hours" required>
 
-        <label>Ish vaqti</label>
-        <input type="text" name="working_hours" required>
-
-        <button type="submit">💾 Klinikani saqlash</button>
-
-        <a href="/clinics">Bekor qilish</a>
-
-    </form>
-
-</div>
+    <div class="form-actions">
+        <button type="submit">Klinikani saqlash</button>
+        <a href="/clinics" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
 
 {% endblock %}

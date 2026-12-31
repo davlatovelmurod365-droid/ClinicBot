@@ -1,114 +1,50 @@
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-    <meta charset="UTF-8">
-    <title>Admin qo'shish</title>
+{% extends "base.html" %}
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f9;
-            padding: 30px;
-        }
+{% block content %}
 
-        .container {
-            max-width: 600px;
-            margin: auto;
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-        }
+<h1>Yangi administrator</h1>
 
-        label {
-            display: block;
-            margin-top: 15px;
-            font-weight: bold;
-        }
+<section class="card form-card">
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
 
-        input, select {
-            width: 100%;
-            padding: 10px;
-            margin-top: 6px;
-            box-sizing: border-box;
-        }
+<form method="post" action="/admins/add">
 
-        button, a {
-            display: inline-block;
-            margin-top: 20px;
-            padding: 10px 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            text-decoration: none;
-        }
-
-        button {
-            background: #2563eb;
-            color: white;
-        }
-
-        .back {
-            background: #64748b;
-            color: white;
-        }
-
-        .error {
-            background: #fee2e2;
-            color: #991b1b;
-            padding: 12px;
-            border-radius: 6px;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="container">
-
-    <h1>Yangi administrator</h1>
-
-    {% if error %}
-        <div class="error">{{ error }}</div>
-    {% endif %}
-
-    <form method="post" action="/admins/add">
-
-        <label>Ism-familiya</label>
-        <input
+        <label for="full_name">Ism-familiya</label>
+        <input id="full_name"
             type="text"
             name="full_name"
             required
         >
 
-        <label>Login</label>
-        <input
+        <label for="username">Login</label>
+        <input id="username"
             type="text"
             name="username"
             required
         >
 
-        <label>Parol</label>
-        <input
+        <label for="password">Parol</label>
+        <input id="password"
             type="password"
             name="password"
             required
             minlength="6"
         >
 
-        <label>Admin turi</label>
+        <label for="role">Admin turi</label>
         <select
             name="role"
             id="role"
             onchange="toggleClinic()"
             required
         >
-            <option value="clinic_admin">Clinic Admin</option>
-            <option value="platform_admin">Platform Admin</option>
+            <option value="clinic_admin">Klinika admini</option>
+            <option value="platform_admin">Platforma admini</option>
         </select>
 
         <div id="clinicBox">
 
-            <label>Klinika</label>
+            <label for="clinic_id">Klinika</label>
 
             <select name="clinic_id" id="clinic_id">
                 <option value="">Klinikani tanlang</option>
@@ -123,34 +59,29 @@
 
         </div>
 
-        <label>Telefon</label>
-        <input
+        <label for="phone">Telefon</label>
+        <input id="phone"
             type="text"
             name="phone"
         >
 
-        <label>
+        <label class="check">
             <input
                 type="checkbox"
                 name="is_active"
                 value="true"
                 checked
-                style="width:auto;"
+               
             >
-            Admin aktiv
+            Admin faol
         </label>
 
-        <button type="submit">
-            Saqlash
-        </button>
-
-        <a href="/admins" class="back">
-            Orqaga
-        </a>
-
-    </form>
-
-</div>
+    <div class="form-actions">
+        <button type="submit">Saqlash</button>
+        <a href="/admins" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
 
 <script>
 function toggleClinic() {
@@ -170,5 +101,4 @@ function toggleClinic() {
 toggleClinic();
 </script>
 
-</body>
-</html>
+{% endblock %}

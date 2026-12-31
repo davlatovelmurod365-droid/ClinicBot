@@ -122,7 +122,7 @@ def test_bot_hides_other_clinic(chat, db, foreign):
         assert SECRET not in answer, text
     for text in sections[1:-1]:
         assert SECRET in owner.send(text) + " ".join(owner.buttons()), text
-    bot.send(f"❌ Bekor qilish #{foreign['appointments']}")
+    bot.send(f"Bekor qilish #{foreign['appointments']}")
     bot.send(f"💳 Demo to'lov #{foreign['appointments']}")
     assert db.execute("SELECT status, payment_status FROM appointments").fetchone() == (
         "pending", "unpaid")

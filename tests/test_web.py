@@ -296,3 +296,11 @@ def test_clinic_admin_cannot_switch_other_clinic(login, db):
     login("admin_a").post("/clinic-settings/menu-update",
                           data={"clinic_id": 2, "enabled_buttons": ["appointments"]})
     assert not appointments_enabled(2)
+
+
+def test_pages_share_one_style(login):
+    client = login("platform")
+    for path in ("/admins", "/admins/add", "/clinics", "/laboratory", "/patients/add"):
+        page = client.get(path).text
+        # Har bir sahifada umumiy menyu bor, sahifaning o'z ranglari yo'q
+        assert 'class="sidebar"' in page and "style=" not in page and "<style" not in page, path

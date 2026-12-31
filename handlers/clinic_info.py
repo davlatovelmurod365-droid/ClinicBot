@@ -119,11 +119,11 @@ async def clinic_info(message: Message):
     working_hours = clinic[4]
 
     await message.answer(
-        f"🏥 {name}\n\n"
+        f"{name}\n\n"
         f"{get_text(language, 'clinic_about')}\n\n"
         f"{get_services_list(language)}\n\n"
-        f"📍 {get_text(language, 'address')}: {address or no_info}\n"
-        f"📞 {get_text(language, 'phone')}: {phone or no_info}\n"
+        f"{get_text(language, 'address')}: {address or no_info}\n"
+        f"{get_text(language, 'phone')}: {phone or no_info}\n"
         f"{get_text(language, 'working_hours')}: {translate_days(working_hours or no_info, language)}\n\n"
         f"{get_text(language, 'select_section')}",
         reply_markup=get_clinic_menu(language)
@@ -157,7 +157,7 @@ async def clinic_address(message: Message):
 
     text = (
         f"{get_text(language, 'address_title')}\n\n"
-        f"🏥 {clinic[1]}\n\n"
+        f"{clinic[1]}\n\n"
         f"{get_text(language, 'address')}: {address or no_info}\n"
     )
 
@@ -231,7 +231,7 @@ async def clinic_contact(message: Message):
     phone = clinic[2]
 
     await message.answer(
-        f"📞 {name}\n\n"
+        f"{name}\n\n"
         f"{get_text(language, 'phone')}: {phone or no_info}"
     )
 

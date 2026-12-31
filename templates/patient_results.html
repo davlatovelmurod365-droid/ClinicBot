@@ -1,52 +1,39 @@
 {% extends "base.html" %}
+{% from "_tables.html" import page_head, row_actions %}
 
 {% block content %}
 
-{# Klinika admini uchun ortiqcha ustunlar ko'rsatilmaydi #}
-{% set hidden = ["created_at"] if request.session.get("role") == "platform_admin"
-   else ["created_at", "clinic_id", "clinic_name"] %}
+{% set is_platform = request.session.get("role") == "platform_admin" %}
 
-<h1>🧪 Tahlil natijalari</h1>
+{{ page_head("Tahlil natijalari", rows|length ~ " ta natija", "/patient-results/add", "Natija qo'shish") }}
 
-<div class="page-actions">
-    <a href="/patient-results/add" class="btn btn-primary">
-        ➕ Yangi natija qo'shish
-    </a>
-</div>
-
-<table>
+<table class="stack-on-phone">
     <thead>
         <tr>
-            {% for column in columns %}
-            {% if column not in hidden %}<th>{{ column|column_label }}</th>{% endif %}
-            {% endfor %}
+            <th>Tahlil</th>
+            <th>Bemor</th>
+            {% if is_platform %}<th>Klinika ID</th>{% endif %}
+            <th>Natija</th>
+            <th>Sana</th>
+            <th>Shifokor</th>
             <th>Amallar</th>
         </tr>
     </thead>
-
     <tbody>
-        {% for result in rows %}
+        {% for row in rows %}
+        {% set result = dict(zip(columns, row)) %}
         <tr>
-            {% for value in result %}
-            {% if columns[loop.index0] not in hidden %}<td>{{ value|cell }}</td>{% endif %}
-            {% endfor %}
-
-            <td>
-                <a href="/patient-results/edit/{{ result[0] }}">
-                    ✏️ Tahrirlash
-                </a>
-
-                <form action="/patient-results/delete/{{ result[0] }}"
-                      method="post"
-                      style="display:inline;"
-                      onsubmit="return confirm('Tahlil natijasini o‘chirishni tasdiqlaysizmi?')">
-
-                    <button type="submit">
-                        🗑️ O'chirish
-                    </button>
-                </form>
-            </td>
+            <td><strong>{{ result.test_name }}</strong></td>
+            <td data-label="Bemor">{{ result.patient_name|cell }}</td>
+            {% if is_platform %}<td data-label="Klinika ID">{{ result.clinic_id }}</td>{% endif %}
+            <td data-label="Natija">{{ result.result_text|cell }}</td>
+            <td data-label="Sana">{{ result.result_date|cell }}</td>
+            <td data-label="Shifokor">{{ result.doctor_name|cell }}</td>
+            <td>{{ row_actions("/patient-results/edit/" ~ result.id, "/patient-results/delete/" ~ result.id,
+                               "Tahlil natijasini o‘chirishni tasdiqlaysizmi?") }}</td>
         </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty">Hali natija qo'shilmagan.</td></tr>
         {% endfor %}
     </tbody>
 </table>

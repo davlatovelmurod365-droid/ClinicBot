@@ -45,7 +45,7 @@ async def stop_ai_assistant(message: Message):
     active_ai_chats.discard(key)
 
     await message.answer(
-        "✅ AI yordamchi bilan suhbat yakunlandi."
+        "AI yordamchi bilan suhbat yakunlandi."
     )
 
 
@@ -66,7 +66,7 @@ async def process_ai_question(message: Message):
 
     if not clinic_id:
         await message.answer(
-            "⚠️ Klinika ma'lumotlarini aniqlab bo'lmadi."
+            "Klinika ma'lumotlarini aniqlab bo'lmadi."
         )
         return
 

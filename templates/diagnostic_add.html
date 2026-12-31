@@ -1,17 +1,15 @@
-
 {% extends "base.html" %}
 
 {% block content %}
 
-<div class="container">
+<h1>Yangi diagnostika qo‘shish</h1>
 
-    <h1>Yangi diagnostika qo‘shish</h1>
-
-    <form method="post">
+<section class="card form-card">
+<form method="post">
         {% include "_clinic_select.html" %}
 
         <div class="form-group">
-            <label for="name">Diagnostika nomi:</label>
+            <label for="name">Diagnostika nomi</label>
             <input
                 type="text"
                 id="name"
@@ -22,7 +20,7 @@
         </div>
 
         <div class="form-group">
-            <label for="category">Kategoriya:</label>
+            <label for="category">Kategoriya</label>
             <input
                 type="text"
                 id="category"
@@ -32,7 +30,7 @@
         </div>
 
         <div class="form-group">
-            <label for="description">Tavsif:</label>
+            <label for="description">Tavsif</label>
             <textarea
                 id="description"
                 name="description"
@@ -42,7 +40,7 @@
         </div>
 
         <div class="form-group">
-            <label for="price">Narxi (so‘m):</label>
+            <label for="price">Narxi (so‘m)</label>
             <input
                 type="number"
                 id="price"
@@ -54,7 +52,7 @@
         </div>
 
         <div class="form-group">
-            <label for="preparation">Tayyorgarlik:</label>
+            <label for="preparation">Tayyorgarlik</label>
             <textarea
                 id="preparation"
                 name="preparation"
@@ -63,16 +61,11 @@
             ></textarea>
         </div>
 
-        <button type="submit" class="btn">
-            💾 Saqlash
-        </button>
-
-        <a href="/diagnostics" class="btn">
-            Bekor qilish
-        </a>
-
-    </form>
-
-</div>
+    <div class="form-actions">
+        <button type="submit">Saqlash</button>
+        <a href="/diagnostics" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
 
 {% endblock %}

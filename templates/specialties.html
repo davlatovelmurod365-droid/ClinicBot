@@ -1,57 +1,32 @@
-
 {% extends "base.html" %}
+{% from "_tables.html" import page_head, row_actions %}
 
 {% block content %}
 
-<div class="table-container">
+{% set is_platform = request.session.get("role") == "platform_admin" %}
 
-    <h1>Mutaxassisliklar</h1>
+{{ page_head("Mutaxassisliklar", rows|length ~ " ta mutaxassislik", "/specialties/add", "Mutaxassislik qo'shish") }}
 
-    <div style="margin-bottom: 20px;">
-        <a href="/specialties/add" class="btn">
-            ➕ Yangi mutaxassislik qo‘shish
-        </a>
-    </div>
-
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Klinika ID</th>
-                <th>Mutaxassislik nomi</th>
-                <th>Amallar</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for row in rows %}
-            <tr>
-                <td>{{ row[0] }}</td>
-                <td>{{ row[1] }}</td>
-                <td>{{ row[2] }}</td>
-
-                <td>
-                    <a href="/specialties/{{ row[0] }}/edit"
-                       class="btn">
-                        ✏️ Tahrirlash
-                    </a>
-
-                    <form method="post"
-                          action="/specialties/{{ row[0] }}/delete"
-                          style="display:inline;"
-                          onsubmit="return confirm('Bu mutaxassislikni o‘chirishni tasdiqlaysizmi?');">
-
-                        <button type="submit" class="btn">
-                            🗑️ O‘chirish
-                        </button>
-
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-</div>
+<table class="stack-on-phone">
+    <thead>
+        <tr>
+            <th>Mutaxassislik</th>
+            {% if is_platform %}<th>Klinika ID</th>{% endif %}
+            <th>Amallar</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rows %}
+        <tr>
+            <td><strong>{{ row[2] }}</strong></td>
+            {% if is_platform %}<td data-label="Klinika ID">{{ row[1] }}</td>{% endif %}
+            <td>{{ row_actions("/specialties/" ~ row[0] ~ "/edit", "/specialties/" ~ row[0] ~ "/delete",
+                               "Bu mutaxassislikni o‘chirishni tasdiqlaysizmi?") }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">Hali mutaxassislik qo'shilmagan.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
 
 {% endblock %}

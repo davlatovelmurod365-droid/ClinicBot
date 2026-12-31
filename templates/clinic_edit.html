@@ -2,45 +2,43 @@
 
 {% block content %}
 
-<div class="card">
+<h1>Klinikani tahrirlash</h1>
 
-    <h1>✏️ Klinikani tahrirlash</h1>
+<section class="card form-card">
+<form action="/clinics/{{ clinic[0] }}/edit" method="post">
 
-    <form action="/clinics/{{ clinic[0] }}/edit" method="post">
-
-        <label>Klinika nomi</label>
-        <input
+        <label for="name">Klinika nomi</label>
+        <input id="name"
             type="text"
             name="name"
             value="{{ clinic[1] }}"
             required
         >
 
-        <label>Telefon raqami</label>
-        <input
+        <label for="phone">Telefon raqami</label>
+        <input id="phone"
             type="text"
             name="phone"
             value="{{ clinic[2] }}"
             required
         >
 
-        <label>Manzil</label>
-        <textarea name="address" required>{{ clinic[3] }}</textarea>
+        <label for="address">Manzil</label>
+        <textarea id="address" name="address" required>{{ clinic[3] }}</textarea>
 
-        <label>Ish vaqti</label>
-        <input
+        <label for="working_hours">Ish vaqti</label>
+        <input id="working_hours"
             type="text"
             name="working_hours"
             value="{{ clinic[4] }}"
             required
         >
 
-        <button type="submit">💾 O'zgarishlarni saqlash</button>
-
-        <a href="/clinics">Bekor qilish</a>
-
-    </form>
-
-</div>
+    <div class="form-actions">
+        <button type="submit">O'zgarishlarni saqlash</button>
+        <a href="/clinics" class="btn btn-secondary">Bekor qilish</a>
+    </div>
+</form>
+</section>
 
 {% endblock %}

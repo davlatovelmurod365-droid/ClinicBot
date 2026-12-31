@@ -2,21 +2,9 @@
 
 {% block content %}
 
-<style>
-    .appointment-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
-    .appointment-filters select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
-    .appointment-filters button { margin: 0; }
-    .appointment-table { overflow-x: auto; }
-    .appointment-table td { vertical-align: top; }
-    .appointment-table td:nth-last-child(3), .appointment-table small { white-space: nowrap; }
-    .appointment-table small { color: #64748b; }
-    .appointment-actions { display: flex; gap: 6px; }
-    .appointment-actions form { margin: 0; padding: 0; width: auto; }
-</style>
-
 <h1>Qabullar</h1>
 
-<form method="get" action="/appointments" class="appointment-filters">
+<form method="get" action="/appointments" class="filters">
     <select name="period" aria-label="Sana">
         {% for key, label in periods.items() %}
         <option value="{{ key }}" {% if filters.period == key %}selected{% endif %}>{{ label }}</option>
@@ -42,8 +30,7 @@
     <button type="submit">Ko'rsatish</button>
 </form>
 
-<div class="appointment-table">
-<table>
+<table class="stack-on-phone">
     <thead>
         <tr>
             <th>Sana va vaqt</th>
@@ -59,22 +46,22 @@
     <tbody>
         {% for item in appointments %}
         <tr>
-            <td>{{ item.date.strftime("%d.%m.%Y") }}<br><strong>{{ item.time.strftime("%H:%M") }}</strong></td>
-            <td>{{ item.queue_number or "" }}</td>
-            {% if clinics %}<td>{{ item.clinic_name }}</td>{% endif %}
-            <td>{{ item.patient_name }}<br><small>{{ item.patient_phone or "" }}</small></td>
-            <td>{{ item.doctor_name }}<br><small>{{ item.specialty }}</small></td>
-            <td>
-                {{ "{:,.0f}".format(item.price).replace(",", " ") }} so'm<br>
+            <td class="nowrap">{{ item.date.strftime("%d.%m.%Y") }}<br><strong>{{ item.time.strftime("%H:%M") }}</strong></td>
+            <td data-label="Navbat">{{ item.queue_number or "" }}</td>
+            {% if clinics %}<td data-label="Klinika">{{ item.clinic_name }}</td>{% endif %}
+            <td data-label="Bemor">{{ item.patient_name }}<small class="nowrap">{{ item.patient_phone or "" }}</small></td>
+            <td data-label="Shifokor">{{ item.doctor_name }}<small>{{ item.specialty }}</small></td>
+            <td data-label="Narxi" class="nowrap">
+                {{ "{:,.0f}".format(item.price).replace(",", " ") }} so'm
                 <small>
                     {% if item.payment_status != "paid" %}To'lanmagan
                     {% elif item.payment_method == "demo" %}Demo to'lov (pul olinmagan)
                     {% else %}To'langan{% endif %}
                 </small>
             </td>
-            <td><span class="status status-{{ item.status }}">{{ status_labels.get(item.status, item.status) }}</span></td>
+            <td data-label="Holati"><span class="status status-{{ item.status }}">{{ status_labels.get(item.status, item.status) }}</span></td>
             <td>
-                <div class="appointment-actions">
+                <div class="row-actions">
                 {% for target in transitions.get(item.status, ()) %}
                     <form action="/appointments/{{ item.id }}/status" method="post"
                           {% if target == "cancelled" %}onsubmit="return confirm('Qabulni bekor qilasizmi? Buni ortga qaytarib bo‘lmaydi.');"{% endif %}>
@@ -92,13 +79,12 @@
         </tr>
         {% else %}
         <tr>
-            <td colspan="{{ 8 if clinics else 7 }}" style="text-align:center; padding:30px;">
+            <td colspan="{{ 8 if clinics else 7 }}" class="empty">
                 Tanlangan filtr bo'yicha qabullar yo'q.
             </td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
-</div>
 
 {% endblock %}

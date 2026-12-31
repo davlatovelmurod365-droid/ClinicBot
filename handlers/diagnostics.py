@@ -142,7 +142,7 @@ async def diagnostics_handler(message: Message):
     title = tr(
         language,
         "diagnostics",
-        "🔬 DIAGNOSTIKA BO'LIMI"
+        "Diagnostika bo'limi"
     )
 
     prompt = tr(
@@ -233,11 +233,11 @@ async def diagnostic_detail_handler(message: Message):
         price_label = tr(language, "price", "Narxi")
 
         response = (
-            f"🔬 {name}\n\n"
-            f"⚕️ {category_label}: {category}\n\n"
-            f"📌 {description_label}:\n{description}\n\n"
-            f"📋 {preparation_label}:\n{preparation}\n\n"
-            f"💰 {price_label}: {price_text}"
+            f"{name}\n\n"
+            f"{category_label}: {category}\n\n"
+            f"{description_label}:\n{description}\n\n"
+            f"{preparation_label}:\n{preparation}\n\n"
+            f"{price_label}: {price_text}"
         )
 
         await message.answer(

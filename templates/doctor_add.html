@@ -2,39 +2,40 @@
 
 {% block content %}
 
-<div class="card">
-    <h1>➕ Yangi shifokor qo'shish</h1>
+<h1>Yangi shifokor qo'shish</h1>
 
-    <form action="/doctors/add" method="post">
+<section class="card form-card">
+<form action="/doctors/add" method="post">
         {% include "_clinic_select.html" %}
 
-        <label>Shifokor F.I.Sh.</label>
-        <input type="text" name="full_name" required>
+        <label for="full_name">Shifokor F.I.Sh.</label>
+        <input id="full_name" type="text" name="full_name" required>
 
-        <label>Mutaxassisligi</label>
-        <input type="text" name="specialty" required>
+        <label for="specialty">Mutaxassisligi</label>
+        <input id="specialty" type="text" name="specialty" required>
 
-        <label>Tajriba (yil)</label>
-        <input type="number" name="experience" min="0" required>
+        <label for="experience">Tajriba (yil)</label>
+        <input id="experience" type="number" name="experience" min="0" required>
 
-        <label>Telefon raqami</label>
-        <input type="text" name="phone" required>
+        <label for="phone">Telefon raqami</label>
+        <input id="phone" type="text" name="phone" required>
 
-        <label>Ish kunlari</label>
-        <input type="text" name="working_days" list="days"
+        <label for="working_days">Ish kunlari</label>
+        <input id="working_days" type="text" name="working_days" list="days"
                placeholder="Dushanba - Shanba" required>
 
-        <label>Ish vaqti</label>
-        <input type="text" name="working_hours" pattern="\D*\d{1,2}:\d{2}\D+\d{1,2}:\d{2}\D*" title="Namuna: 09:00 – 17:00"
+        <label for="working_hours">Ish vaqti</label>
+        <input id="working_hours" type="text" name="working_hours" pattern="\D*\d{1,2}:\d{2}\D+\d{1,2}:\d{2}\D*" title="Namuna: 09:00 – 17:00"
                placeholder="09:00 - 18:00" required>
 
-        <label>Qabul narxi (so'm)</label>
-        <input type="number" name="consultation_price"
+        <label for="consultation_price">Qabul narxi (so'm)</label>
+        <input id="consultation_price" type="number" name="consultation_price"
                min="0" step="any" required>
 
+    <div class="form-actions">
         <button type="submit">Saqlash</button>
-
-        <a href="/doctors">Bekor qilish</a>
+        <a href="/doctors" class="btn btn-secondary">Bekor qilish</a>
+    </div>
 
         <datalist id="days">
             <option value="Dushanba – Juma"></option>
@@ -43,7 +44,7 @@
             <option value="Dushanba, Chorshanba, Juma"></option>
             <option value="Seshanba, Payshanba, Shanba"></option>
         </datalist>
-    </form>
-</div>
+</form>
+</section>
 
 {% endblock %}
