@@ -1,119 +1,486 @@
 /* =====================================
    PANELNING UMUMIY KO'RINISHI
-   Tugma, jadval, forma va telefon ekrani
+   Ranglar shu yerda: bittasini o'zgartirsangiz, hamma sahifada o'zgaradi.
 ===================================== */
 
 :root {
-    --accent: #2563eb;
-    --accent-dark: #1d4ed8;
-    --danger: #dc2626;
-    --border: #dbe3ec;
-    --muted: #64748b;
+    --ink: #27323a;          /* asosiy matn */
+    --muted: #5d6b74;        /* izoh matni */
+    --side: #2d3b43;         /* menyu foni */
+    --accent: #3f5f6b;       /* tugma va havola */
+    --accent-dark: #314b55;
+    --ground: #f1f3f3;       /* sahifa foni */
+    --border: #d9dfe1;
+    --danger: #8c3f3a;
+    --wait: #7a5c22;         /* kutilmoqda */
+    --done: #46654f;         /* yakunlandi */
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
 }
 
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible,
-summary:focus-visible {
-    outline: 3px solid #93c5fd;
+textarea:focus-visible {
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
-.content h1 {
-    font-size: 24px;
-    margin: 0 0 16px;
+/* =====================================
+   MENYU
+===================================== */
+
+.layout {
+    display: flex;
+    min-height: 100vh;
 }
 
-/* TUGMALAR */
+.sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    width: 236px;
+    min-width: 236px;
+    height: 100vh;
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--side);
+    color: #e9eeef;
+}
 
-.content .btn {
+.logo {
+    margin: 0 0 14px;
+    padding: 4px 12px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.sidebar nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.menu-label {
+    padding: 14px 12px 4px;
+    color: #a3b1b7;
+    font-size: 13px;
+}
+
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: #dbe3e5;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.sidebar nav a:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.sidebar nav a.active {
+    background: #46565f;
+    color: white;
+    font-weight: 600;
+}
+
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+    outline-color: white;
+}
+
+.sidebar .icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding: 18px 12px 0;
+    font-size: 14px;
+}
+
+.account form {
+    margin: 0;
+}
+
+.account .logout-btn {
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid #71828a;
+    border-radius: 6px;
+    background: none;
+    color: #e9eeef;
+    font: inherit;
+    cursor: pointer;
+}
+
+.account .logout-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.menu-toggle,
+.menu-button {
+    display: none;
+}
+
+/* =====================================
+   SAHIFA
+===================================== */
+
+.content {
+    flex: 1;
+    min-width: 0;
+    max-width: 1320px;
+    padding: 28px 32px 48px;
+}
+
+.content h1 {
+    margin: 0 0 16px;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.content .page-head h1,
+.content .page-head .btn {
+    margin: 0;
+}
+
+.page-head p {
+    margin: 4px 0 0;
+    color: var(--muted);
+}
+
+.welcome,
+.card,
+.table-container {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    box-shadow: none;
+}
+
+.content .btn,
+.content form button {
     display: inline-block;
     margin: 0 0 16px;
-    padding: 11px 18px;
+    padding: 10px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
     background: var(--accent);
     color: white;
-    border: none;
-    border-radius: 8px;
+    font: inherit;
     font-size: 14px;
-    font-weight: bold;
+    font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.content .btn:hover {
+.content .btn:hover,
+.content form button:hover {
+    border-color: var(--accent-dark);
     background: var(--accent-dark);
-    text-decoration: none;
 }
 
-.logout-btn {
-    margin: 0;
-    border: none;
-    cursor: pointer;
+/* O'chirish va bekor qilish: to'ldirilmagan tugma */
+
+.content form[action*="/delete"] button,
+.content form button.cancel {
+    border-color: #dcc9c7;
+    background: white;
+    color: var(--danger);
 }
 
-.topbar form {
-    margin: 0;
+.content form[action*="/delete"] button:hover,
+.content form button.cancel:hover {
+    border-color: var(--danger);
+    background: #f9f3f2;
 }
 
-/* JADVALLAR */
+/* =====================================
+   JADVALLAR
+===================================== */
+
+.table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+}
 
 .content table {
-    background: white;
-    border-radius: 12px;
     font-size: 14px;
 }
 
-.content th {
-    color: #475569;
-    font-size: 13px;
-    white-space: nowrap;
-}
-
+.content th,
 .content td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e8eced;
     vertical-align: top;
 }
 
-/* Jadval ichidagi tahrirlash va o'chirish */
+.content th {
+    background: #f7f8f8;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.content tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.content tr:hover {
+    background: none;
+}
+
+.content td strong {
+    font-weight: 600;
+}
+
+.content td small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.content .number-cell {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
 
 td a {
     color: var(--accent);
+    font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
+}
+
+td a:hover {
+    text-decoration: underline;
 }
 
 td form {
     margin: 0;
 }
 
-td form button {
+.content td form button {
     margin: 4px 0 0;
     padding: 6px 10px;
     font-size: 13px;
+}
+
+.row-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.content .row-actions button,
+.content .appointment-actions button {
+    margin: 0;
+}
+
+.empty {
+    margin: 0;
+    padding: 36px 20px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.empty a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* "Amallar" ustuni kompyuterda doim ko'rinib turadi */
+
+@media (min-width: 769px) {
+    .content th:last-child,
+    .content td:last-child {
+        position: sticky;
+        right: 0;
+        background: white;
+    }
+
+    .content th:last-child {
+        background: #f7f8f8;
+    }
+
+    .content td[colspan] {
+        position: static;
+    }
+}
+
+/* =====================================
+   QABUL HOLATI
+===================================== */
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 14px;
     white-space: nowrap;
 }
 
-.content td form[action*="/delete"] button {
+.status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-pending {
+    color: var(--wait);
+}
+
+.status-confirmed {
+    color: var(--accent);
+}
+
+.status-completed {
+    color: var(--done);
+}
+
+/* =====================================
+   BOSH SAHIFA
+===================================== */
+
+.figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 36px;
+    margin-bottom: 22px;
+}
+
+.figures a {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.figures strong {
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.figures a:hover span {
+    text-decoration: underline;
+}
+
+.day {
+    border: 1px solid var(--border);
+    border-radius: 8px;
     background: white;
-    color: var(--danger);
-    border: 1px solid #fecaca;
 }
 
-.content td form[action*="/delete"] button:hover {
-    background: #fef2f2;
+.visit {
+    display: grid;
+    grid-template-columns: 92px 1fr 1fr 130px;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px;
 }
 
-/* FORMALAR */
+.visit + .visit {
+    border-top: 1px solid #e8eced;
+}
 
+.visit time {
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+}
+
+.visit strong {
+    font-weight: 600;
+}
+
+.visit-patient span,
+.visit-doctor span {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Tugagan qabul diqqatni tortmaydi */
+
+.visit-completed time,
+.visit-completed strong,
+.visit-completed .visit-doctor {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+/* =====================================
+   FORMALAR
+===================================== */
+
+.content form label {
+    font-weight: 600;
+}
+
+.content form input,
 .content form select,
 .content form textarea {
     width: 100%;
     margin-top: 6px;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    padding: 10px 12px;
+    border: 1px solid #c3ccd0;
+    border-radius: 6px;
     background: white;
+    color: inherit;
     font: inherit;
 }
 
@@ -125,6 +492,7 @@ td form button {
 .content form input[type="checkbox"],
 .content form input[type="radio"] {
     width: auto;
+    accent-color: var(--accent);
 }
 
 .content form.appointment-filters select,
@@ -144,54 +512,99 @@ td form button {
     margin: 0;
 }
 
-/* DASHBOARD RAQAMLARI */
+/* =====================================
+   KIRISH SAHIFASI
+===================================== */
 
-.dashboard-stats {
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    margin: 0;
+.login-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
 }
 
-.dashboard-stat-card {
+.login-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 48px;
+    background: var(--side);
+    color: #e9eeef;
+}
+
+.login-name {
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.login-brand p {
+    max-width: 32ch;
+    margin: 10px 0 0;
+    color: #c0cbcf;
+    font-size: 16px;
+}
+
+.login-container {
+    align-self: center;
+    width: 100%;
+    max-width: 440px;
+    padding: 32px 48px;
+}
+
+.login-container h1 {
+    margin: 0 0 24px;
+    font-size: 26px;
+    font-weight: 600;
+}
+
+.login-container label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.login-container input {
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 12px;
+    border: 1px solid #c3ccd0;
+    border-radius: 6px;
+    background: white;
     color: inherit;
-    text-decoration: none;
+    font: inherit;
+    font-size: 16px;
 }
 
-.dashboard-stat-card:hover {
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+.login-container button {
+    width: 100%;
+    margin-top: 6px;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent);
+    color: white;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
 }
 
-/* Keng jadval sahifani emas, o'zini yon tomonga suradi */
-
-.table-scroll {
-    overflow-x: auto;
-    border-radius: 12px;
+.login-container button:hover {
+    background: var(--accent-dark);
 }
 
-/* "Amallar" ustuni kompyuterda doim ko'rinib turadi */
-
-@media (min-width: 769px) {
-    .content th:last-child,
-    .content td:last-child {
-        position: sticky;
-        right: 0;
-        background: white;
-    }
-
-    .content th:last-child {
-        background: #edf3f8;
-    }
-
-    .content td[colspan] {
-        position: static;
-    }
+.login-error {
+    margin-bottom: 18px;
+    padding: 11px 14px;
+    border: 1px solid #dcc9c7;
+    border-radius: 6px;
+    background: #f9f3f2;
+    color: var(--danger);
 }
 
-/* TELEFONDAGI MENYU */
-
-.menu-toggle,
-.menu-button {
-    display: none;
-}
+/* =====================================
+   TELEFON
+===================================== */
 
 @media (max-width: 768px) {
 
@@ -202,51 +615,54 @@ td form button {
     .sidebar {
         position: relative;
         width: 100%;
-        min-width: 100%;
-        padding: 10px 14px;
+        min-width: 0;
+        height: auto;
+        padding: 10px 16px;
     }
 
     .logo {
         margin: 0;
-        padding: 10px 4px;
-        border: none;
+        padding: 6px 0;
+    }
+
+    .menu-toggle,
+    .menu-button {
+        display: block;
+        position: absolute;
+        top: 9px;
+        right: 16px;
+        width: 88px;
+        height: 40px;
+        margin: 0;
     }
 
     .menu-toggle {
-        display: block;
-        position: absolute;
-        top: 14px;
-        right: 14px;
-        width: 104px;
-        height: 40px;
-        margin: 0;
+        z-index: 1;
         opacity: 0;
         cursor: pointer;
     }
 
     .menu-button {
-        display: block;
-        position: absolute;
-        top: 14px;
-        right: 14px;
-        width: 104px;
-        padding: 11px 0;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid #71828a;
+        border-radius: 6px;
         font-size: 15px;
-        line-height: 18px;
+        line-height: 38px;
         text-align: center;
-        cursor: pointer;
     }
 
     .menu-toggle:focus-visible + .menu-button {
-        outline: 3px solid #93c5fd;
+        outline: 2px solid white;
     }
 
     .sidebar nav {
         display: none;
         flex-flow: column nowrap;
-        padding-bottom: 10px;
+        padding: 10px 0;
+    }
+
+    .sidebar nav a {
+        padding: 11px 12px;
+        font-size: 15px;
     }
 
     .menu-toggle:checked ~ nav {
@@ -254,37 +670,100 @@ td form button {
     }
 
     .content {
-        padding: 12px;
+        width: 100%;
+        padding: 20px 16px 40px;
     }
 
-    .topbar {
-        padding: 12px 14px;
-        margin-bottom: 16px;
+    .content h1 {
+        font-size: 23px;
     }
 
-    .topbar h2 {
-        font-size: 18px;
+    .figures {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
     }
 
-    .dashboard-stats {
-        grid-template-columns: repeat(2, 1fr);
+    .visit {
+        grid-template-columns: 64px 1fr;
+        align-items: start;
+        gap: 4px 12px;
+        padding: 14px 16px;
     }
 
-    .dashboard-stat-card {
-        gap: 10px;
-        padding: 14px 12px;
-    }
-
-    .stat-icon {
-        width: 38px;
-        height: 38px;
-        min-width: 38px;
-        font-size: 19px;
+    .visit time {
+        grid-row: 1 / span 3;
+        font-size: 20px;
+        line-height: 1.2;
     }
 
     .content form[method="get"] input,
     .content form[method="get"] select,
     .content form[method="get"] button {
         width: 100%;
+    }
+
+    /* Jadval qatori telefonda alohida blok bo'ladi */
+
+    .stack-on-phone,
+    .stack-on-phone tbody,
+    .stack-on-phone tr,
+    .stack-on-phone td {
+        display: block;
+        min-width: 0;
+    }
+
+    .stack-on-phone thead {
+        display: none;
+    }
+
+    .stack-on-phone tr {
+        padding: 14px 16px;
+    }
+
+    .stack-on-phone tr + tr {
+        border-top: 1px solid var(--border);
+    }
+
+    .content .stack-on-phone td {
+        padding: 3px 0;
+        border: none;
+        text-align: left;
+    }
+
+    .content .stack-on-phone td[data-label] {
+        display: grid;
+        grid-template-columns: 100px 1fr;
+    }
+
+    .stack-on-phone td[data-label]::before {
+        content: attr(data-label);
+        color: var(--muted);
+    }
+
+    .stack-on-phone td[data-label] small {
+        grid-column: 2;
+    }
+
+    .stack-on-phone .row-actions {
+        padding-top: 8px;
+    }
+
+    .login-page {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+
+    .login-brand {
+        padding: 28px 20px;
+    }
+
+    .login-name {
+        font-size: 26px;
+    }
+
+    .login-container {
+        align-self: start;
+        max-width: none;
+        padding: 28px 20px;
     }
 }

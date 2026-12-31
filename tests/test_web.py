@@ -224,6 +224,17 @@ def test_appointments_are_isolated(login, db):
     assert response.status_code == 409 and status_of(db, appointment) == "pending"
 
 
+def test_home_shows_only_own_queue_of_today(login, db):
+    add_appointment(db, days=0, status="cancelled", name="Bekorqilingan")
+    db.execute("UPDATE appointments SET queue_number = 99")
+    add_appointment(db, days=0, name="Bugungi")
+    add_appointment(db, days=1, name="Ertangi")
+    page = login("admin_a").get("/").text
+    assert "Bugungi</strong>" in page
+    assert "Bekorqilingan" not in page and "Ertangi" not in page
+    assert "Bugungi</strong>" not in login("admin_b").get("/").text
+
+
 def test_appointment_filters(login, db):
     add_appointment(db, name="Ertangi")
     add_appointment(db, clinic_id=2, days=-3, status="completed", name="Otgan")

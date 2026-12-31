@@ -1,56 +1,60 @@
-
 {% extends "base.html" %}
 
 {% block content %}
 
-{# Klinika admini uchun ortiqcha ustunlar ko'rsatilmaydi #}
-{% set hidden = ["created_at"] if request.session.get("role") == "platform_admin"
-   else ["created_at", "clinic_id", "clinic_name"] %}
+{% set is_platform = request.session.get("role") == "platform_admin" %}
 
-<h1>👨‍⚕️ Shifokorlar</h1>
+<header class="page-head">
+    <div>
+        <h1>Shifokorlar</h1>
+        <p>{{ rows|length }} ta shifokor</p>
+    </div>
+    <a href="/doctors/add" class="btn">Shifokor qo'shish</a>
+</header>
 
-<a href="/doctors/add" class="btn">
-    ➕ Yangi shifokor qo'shish
-</a>
-
-<table>
+<table class="stack-on-phone">
     <thead>
         <tr>
-            {% for column in columns %}
-                {% if column not in hidden %}<th>{{ column|column_label }}</th>{% endif %}
-            {% endfor %}
+            <th>Shifokor</th>
+            {% if is_platform %}<th>Klinika ID</th>{% endif %}
+            <th>Ish vaqti</th>
+            <th>Tajriba</th>
+            <th>Telefon</th>
+            <th class="number-cell">Qabul narxi</th>
             <th>Amallar</th>
         </tr>
     </thead>
 
     <tbody>
         {% for row in rows %}
+        {% set doctor = dict(zip(columns, row)) %}
         <tr>
-            {% for value in row %}
-                {% if columns[loop.index0] not in hidden %}<td>{{ value|cell }}</td>{% endif %}
-            {% endfor %}
-
+            <td class="cell-main">
+                <strong>{{ doctor.full_name }}</strong>
+                <small>{{ doctor.specialty|cell }}</small>
+            </td>
+            {% if is_platform %}<td data-label="Klinika ID">{{ doctor.clinic_id }}</td>{% endif %}
+            <td data-label="Ish vaqti">
+                {{ doctor.working_days|cell }}
+                <small>{{ doctor.working_hours|cell }}</small>
+            </td>
+            <td data-label="Tajriba">{% if doctor.experience is none %}—{% else %}{{ doctor.experience }} yil{% endif %}</td>
+            <td data-label="Telefon" class="nowrap">{{ doctor.phone|cell }}</td>
+            <td data-label="Qabul narxi" class="number-cell">{{ doctor.consultation_price|cell }}{% if doctor.consultation_price is not none %} so'm{% endif %}</td>
             <td>
-                <a href="/doctors/{{ row[0] }}/edit">
-                    ✏️ Tahrirlash
-                </a>
-
-                <form action="/doctors/{{ row[0] }}/delete"
-                      method="post"
-                      style="display:inline;"
-                      onsubmit="return confirm('Ushbu shifokorni o‘chirishga ishonchingiz komilmi?');">
-
-                    <button type="submit">
-                        🗑️ O'chirish
-                    </button>
-                </form>
+                <div class="row-actions">
+                    <a href="/doctors/{{ doctor.id }}/edit">Tahrirlash</a>
+                    <form action="/doctors/{{ doctor.id }}/delete" method="post"
+                          onsubmit="return confirm('Ushbu shifokorni o‘chirishga ishonchingiz komilmi?');">
+                        <button type="submit">O'chirish</button>
+                    </form>
+                </div>
             </td>
         </tr>
-
         {% else %}
         <tr>
-            <td colspan="{{ columns|length + 1 }}">
-                Hozircha shifokorlar mavjud emas.
+            <td colspan="{{ 7 if is_platform else 6 }}" class="empty">
+                Hali shifokor qo'shilmagan. Birinchisini "Shifokor qo'shish" tugmasi orqali kiriting.
             </td>
         </tr>
         {% endfor %}

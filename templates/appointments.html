@@ -8,19 +8,13 @@
     .appointment-filters button { margin: 0; }
     .appointment-table { overflow-x: auto; }
     .appointment-table td { vertical-align: top; }
+    .appointment-table td:nth-last-child(3), .appointment-table small { white-space: nowrap; }
     .appointment-table small { color: #64748b; }
-    .status { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
-    .status-pending { background: #fef3c7; color: #92400e; }
-    .status-confirmed { background: #dbeafe; color: #1e40af; }
-    .status-completed { background: #dcfce7; color: #166534; }
-    .status-cancelled { background: #f1f5f9; color: #475569; }
     .appointment-actions { display: flex; gap: 6px; }
     .appointment-actions form { margin: 0; padding: 0; width: auto; }
-    .appointment-actions button { margin: 0; padding: 8px 12px; border: none; border-radius: 8px; color: white; background: #2563eb; cursor: pointer; white-space: nowrap; }
-    .appointment-actions button.cancel { background: #dc2626; }
 </style>
 
-<h1>📅 Qabullar</h1>
+<h1>Qabullar</h1>
 
 <form method="get" action="/appointments" class="appointment-filters">
     <select name="period" aria-label="Sana">

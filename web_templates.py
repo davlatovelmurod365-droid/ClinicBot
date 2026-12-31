@@ -55,3 +55,4 @@ def cell(value):
 
 templates.env.filters["column_label"] = column_label
 templates.env.filters["cell"] = cell
+templates.env.globals.update(dict=dict, zip=zip)

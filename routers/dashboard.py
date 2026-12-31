@@ -6,11 +6,17 @@ from starlette.requests import Request
 
 from web_templates import templates
 
+from repositories.appointment_repository import STATUS_LABELS, get_appointments
 from repositories.clinic_repository import get_clinic_by_id
 from repositories.dashboard_repository import get_dashboard_stats
 
 
 router = APIRouter()
+
+WEEKDAYS = ("dushanba", "seshanba", "chorshanba", "payshanba",
+            "juma", "shanba", "yakshanba")
+MONTHS = ("yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul",
+          "avgust", "sentabr", "oktabr", "noyabr", "dekabr")
 
 
 @router.get("/")
@@ -71,13 +77,27 @@ def home(request: Request):
     # DASHBOARD
     # =========================
 
+    today = datetime.now(ZoneInfo("Asia/Tashkent")).date()
+
+    # Bekor qilingan qabullar bugungi navbatda ko'rsatilmaydi.
+    appointments = [
+        item for item in get_appointments(
+            clinic_id=clinic_id, date_from=today, date_to=today
+        )
+        if item["status"] != "cancelled"
+    ]
+
     return templates.TemplateResponse(
         request=request,
         name="home.html",
         context={
             "is_platform": clinic_id is None,
-            "stats": get_dashboard_stats(
-                datetime.now(ZoneInfo("Asia/Tashkent")).date(), clinic_id
+            "stats": get_dashboard_stats(today, clinic_id),
+            "appointments": appointments,
+            "status_labels": STATUS_LABELS,
+            "today_label": (
+                f"{today.day}-{MONTHS[today.month - 1]}, "
+                f"{WEEKDAYS[today.weekday()]}"
             ),
         }
     )
