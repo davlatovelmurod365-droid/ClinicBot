@@ -2,8 +2,12 @@
 from aiogram import Router, F
 from aiogram.types import Message
 
-from keyboards import AI_BUTTON
 from services.ai_service import ask_ai
+from services.translation_service import (
+    get_text,
+    get_text_filter,
+    get_user_language,
+)
 
 
 router = Router()
@@ -16,7 +20,7 @@ active_ai_chats = set()
 # AI YORDAMCHINI BOSHLASH
 # =========================
 
-@router.message(F.text == AI_BUTTON)
+@router.message(get_text_filter("ai_assistant"))
 async def start_ai_assistant(message: Message):
 
     bot_id = message.bot.id
@@ -25,13 +29,8 @@ async def start_ai_assistant(message: Message):
     active_ai_chats.add((bot_id, chat_id))
 
     await message.answer(
-    "🤖 Assalomu alaykum!\n\n"
-    "Men klinika AI yordamchisiman.\n"
-    "Sizga shifokorlar, mutaxassisliklar, "
-    "laboratoriya tahlillari, diagnostika xizmatlari "
-    "va ularning narxlari haqida ma'lumot beraman.\n\n"
-    "Savolingizni yozing. Sizga yordam berishdan mamnunman!"
-)
+        get_text(get_user_language(message), "ai_welcome")
+    )
 
 
 # =========================
@@ -78,7 +77,8 @@ async def process_ai_question(message: Message):
 
     answer = await ask_ai(
         clinic_id=clinic_id,
-        prompt=message.text
+        prompt=message.text,
+        language=get_user_language(message)
     )
 
     await message.answer(answer)

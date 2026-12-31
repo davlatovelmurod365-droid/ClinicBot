@@ -209,7 +209,7 @@ ASOSIY QOIDALAR:
 - Bazada yo'q ma'lumotni o'ylab topmang.
 - Ma'lumot topilmasa, bu haqda ochiq ayting.
 - Foydalanuvchining imlo xatolarini tushunishga harakat qiling.
-- Faqat o'zbek tilida javob bering.
+- Javobni so'rov oxirida ko'rsatilgan tilda yozing.
 - Sodda, qisqa va xushmuomala bo'ling.
 - Markdown belgilaridan foydalanmang.
 
@@ -276,7 +276,14 @@ def is_temporary_error(error_text: str) -> bool:
 # AI SAVOLIGA JAVOB
 # =====================================
 
-async def ask_ai(clinic_id: int, prompt: str) -> str:
+ANSWER_LANGUAGES = {
+    "uz": "o'zbek tili, lotin yozuvi",
+    "uz_cyrl": "o'zbek tili, kirill yozuvi",
+    "ru": "rus tili",
+}
+
+
+async def ask_ai(clinic_id: int, prompt: str, language: str = "uz") -> str:
 
     # 1. KIRUVCHI MA'LUMOTLARNI TEKSHIRISH
 
@@ -358,6 +365,7 @@ JAVOB BERISH:
 2. Bemor savoliga bevosita javob bering.
 3. Narx va ma'lumotlarni o'zgartirmang.
 4. Ma'lumot yetarli bo'lmasa, buni ayting.
+5. Javob tili: {ANSWER_LANGUAGES.get(language, ANSWER_LANGUAGES["uz"])}.
 """
 
     # 6. GEMINI SO'ROVI

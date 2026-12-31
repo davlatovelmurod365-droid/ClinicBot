@@ -307,6 +307,13 @@
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:15px;">
 
             <label class="card" style="cursor:pointer; padding:18px;">
+                <input type="checkbox" name="enabled_buttons" value="appointments"
+                       {% if booking_enabled %}checked{% endif %}>
+                <strong>📅 Qabulga yozilish</strong>
+                <p>Bemorlar bot orqali qabulga yoziladi. So'rovlarni "Qabullar" sahifasida tasdiqlaysiz</p>
+            </label>
+
+            <label class="card" style="cursor:pointer; padding:18px;">
                 <input type="checkbox" name="enabled_buttons" value="doctors"
                        {% if 'doctors' in enabled %}checked{% endif %}>
                 <strong>👨‍⚕️ Shifokorlar</strong>

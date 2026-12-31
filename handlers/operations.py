@@ -129,7 +129,7 @@ def make_categories_keyboard(operations, language="uz"):
         is_persistent=True,
         input_field_placeholder=tr(
             language,
-            "select_test",
+            "choose_item",
             "Operatsiya yo'nalishini tanlang..."
         )
     )
@@ -169,7 +169,7 @@ def make_operations_keyboard(operations, language="uz"):
         is_persistent=True,
         input_field_placeholder=tr(
             language,
-            "select_test",
+            "choose_item",
             "Operatsiyani tanlang..."
         )
     )
@@ -203,7 +203,7 @@ async def operations_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Operatsiyalarni olishda xatolik yuz berdi."
             )
         )
@@ -213,7 +213,7 @@ async def operations_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "no_results",
+                "section_empty",
                 "Hozircha operatsiyalar ro'yxati mavjud emas."
             ),
             reply_markup=get_main_menu(clinic_id, language)
@@ -228,7 +228,7 @@ async def operations_handler(message: Message):
 
     prompt = tr(
         language,
-        "select_test",
+        "choose_item",
         "Kerakli yo'nalishni tanlang:"
     )
 
@@ -271,7 +271,7 @@ async def operation_category_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Operatsiyalarni olishda xatolik yuz berdi."
             )
         )
@@ -287,7 +287,7 @@ async def operation_category_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "no_results",
+                "section_empty",
                 "Bu yo'nalishda hozircha operatsiyalar mavjud emas."
             ),
             reply_markup=make_categories_keyboard(
@@ -299,7 +299,7 @@ async def operation_category_handler(message: Message):
 
     prompt = tr(
         language,
-        "select_test",
+        "choose_item",
         "Kerakli operatsiyani tanlang:"
     )
 
@@ -350,7 +350,7 @@ async def operation_detail_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Operatsiyalarni olishda xatolik yuz berdi."
             )
         )
@@ -369,7 +369,7 @@ async def operation_detail_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "not_specified",
+                "item_not_found",
                 "Operatsiya topilmadi yoki mavjud emas."
             ),
             reply_markup=make_categories_keyboard(
@@ -380,18 +380,18 @@ async def operation_detail_handler(message: Message):
         return
 
     # Klinikaga tegishli ma'lumotlar tarjima qilinmaydi.
-    name = operation.get("name") or "Noma'lum"
+    name = operation.get("name") or tr(language, "not_specified", "Noma'lum")
     category = get_category(operation)
-    description = operation.get("description") or "Ma'lumot kiritilmagan"
-    duration = operation.get("duration") or "Belgilanmagan"
-    preparation = operation.get("preparation") or "Ma'lumot kiritilmagan"
+    description = operation.get("description") or tr(language, "no_info", "Ma'lumot kiritilmagan")
+    duration = operation.get("duration") or tr(language, "not_specified", "Belgilanmagan")
+    preparation = operation.get("preparation") or tr(language, "no_info", "Ma'lumot kiritilmagan")
     price = format_price(operation.get("price"), language)
 
     category_label = tr(language, "category", "Yo'nalish")
     description_label = tr(language, "description", "Ma'lumot")
     preparation_label = tr(language, "preparation", "Tayyorgarlik")
     duration_label = tr(language, "duration", "Davomiyligi")
-    price_label = tr(language, "consultation_price", "Narxi")
+    price_label = tr(language, "price", "Narxi")
 
     warning = {
         "uz": (
@@ -461,7 +461,7 @@ async def back_to_categories(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Kategoriyalarni olishda xatolik yuz berdi."
             )
         )
@@ -471,7 +471,7 @@ async def back_to_categories(message: Message):
         await message.answer(
             tr(
                 language,
-                "no_results",
+                "section_empty",
                 "Operatsiyalar ro'yxati hozircha bo'sh."
             ),
             reply_markup=get_main_menu(clinic_id, language)
@@ -480,7 +480,7 @@ async def back_to_categories(message: Message):
 
     prompt = tr(
         language,
-        "select_test",
+        "choose_item",
         "Kerakli operatsiya yo'nalishini tanlang:"
     )
 

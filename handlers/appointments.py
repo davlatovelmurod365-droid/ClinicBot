@@ -13,22 +13,31 @@ from repositories.doctor_repository import (
     get_doctors_by_clinic,
     get_doctors_by_specialty,
 )
-from repositories.appointment_repository import STATUS_LABELS, create_appointment
+from keyboards import get_main_menu
+from repositories.appointment_repository import create_appointment
 from repositories.payment_repository import complete_demo_payment
-from services.features import appointments_enabled
+from services.message_utils import split_message
+from services.features import appointments_enabled, demo_payment_enabled
+from services.translation_service import (
+    format_date,
+    format_money,
+    get_prefix_filter,
+    get_specialty_name,
+    get_text,
+    get_text_filter,
+    get_user_language,
+    translate_days,
+)
 
 logger = logging.getLogger(__name__)
 
 router = Router()
 
-APPOINTMENT_BUTTON = "📅 Qabulga yozilish"
-MY_APPOINTMENTS_BUTTON = "📋 Mening qabullarim"
-BACK_BUTTON = "⬅️ Bekor qilish"
-CONFIRM_BUTTON = "✅ Tasdiqlash"
-CANCEL_DRAFT_BUTTON = "❌ Yozilishni bekor qilish"
-DEMO_PAYMENT_PREFIX = "💳 Demo to'lov #"
-
 TIME_SLOT_MINUTES = 30
+
+# Bemorga shuncha kun oldinga, eng ko'pi shuncha bo'sh kun tugmasi chiqadi.
+BOOKING_DAYS_AHEAD = 30
+MAX_DAY_BUTTONS = 10
 TIMEZONE = ZoneInfo("Asia/Tashkent")
 
 
@@ -51,18 +60,17 @@ class AppointmentStates(StatesGroup):
 # YORDAMCHI FUNKSIYALAR
 # =====================================
 
-def make_keyboard(items, columns=2, include_back=True):
-    keyboard = []
+def make_keyboard(items, language, columns=2):
+    keyboard = [
+        [KeyboardButton(text=item) for item in items[index:index + columns]]
+        for index in range(0, len(items), columns)
+    ]
+    keyboard.append([KeyboardButton(text=get_text(language, "booking_back"))])
 
-    for index in range(0, len(items), columns):
-        keyboard.append([
-            KeyboardButton(text=item)
-            for item in items[index:index + columns]
-        ])
+    return build_keyboard(keyboard)
 
-    if include_back:
-        keyboard.append([KeyboardButton(text=BACK_BUTTON)])
 
+def build_keyboard(keyboard):
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
         resize_keyboard=True,
@@ -70,25 +78,30 @@ def make_keyboard(items, columns=2, include_back=True):
     )
 
 
-def make_confirmation_keyboard():
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text=CONFIRM_BUTTON)],
-            [KeyboardButton(text=CANCEL_DRAFT_BUTTON)],
-        ],
-        resize_keyboard=True,
-        is_persistent=True,
-    )
+def make_phone_keyboard(language):
+    return build_keyboard([
+        [KeyboardButton(
+            text=get_text(language, "share_my_phone"), request_contact=True
+        )],
+        [KeyboardButton(text=get_text(language, "booking_back"))],
+    ])
 
-def make_after_booking_keyboard(appointment_id):
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text=f"{DEMO_PAYMENT_PREFIX}{appointment_id}")],
-            [KeyboardButton(text=MY_APPOINTMENTS_BUTTON)],
-        ],
-        resize_keyboard=True,
-        is_persistent=True,
-    )
+
+def make_confirmation_keyboard(language):
+    return build_keyboard([
+        [KeyboardButton(text=get_text(language, "booking_confirm"))],
+        [KeyboardButton(text=get_text(language, "booking_discard"))],
+    ])
+
+
+def make_after_booking_keyboard(appointment_id, language):
+    prefix = get_text(language, "demo_payment_prefix")
+
+    return build_keyboard([
+        [KeyboardButton(text=f"{prefix}{appointment_id}")],
+        [KeyboardButton(text=get_text(language, "my_appointments"))],
+        [KeyboardButton(text=get_text(language, "back_main"))],
+    ])
 
 
 def get_working_weekdays(working_days):
@@ -144,25 +157,72 @@ def generate_time_slots(working_hours):
     return slots
 
 
-def get_booked_times(clinic_id, doctor_id, appointment_date):
-    query = """
-        SELECT appointment_time
-        FROM appointments
-        WHERE clinic_id = %s
-          AND doctor_id = %s
-          AND appointment_date = %s
-          AND status <> 'cancelled'
+def get_free_slots(clinic_id, doctor_id, working_days, working_hours,
+                   first_day, last_day):
     """
+    Ikki sana orasidagi bo'sh vaqtlar: {sana: ["09:00", ...]}.
+    Bo'sh vaqti yo'q kunlar natijaga kirmaydi.
+    """
+    now = datetime.now(TIMEZONE)
+    weekdays = get_working_weekdays(working_days)
+    all_slots = generate_time_slots(working_hours)
 
-    rows = fetch_all(
-        query,
-        (clinic_id, doctor_id, appointment_date),
+    booked = {
+        (row[0], row[1].strftime("%H:%M"))
+        for row in fetch_all(
+            """
+            SELECT appointment_date, appointment_time
+            FROM appointments
+            WHERE clinic_id = %s
+              AND doctor_id = %s
+              AND appointment_date BETWEEN %s AND %s
+              AND status <> 'cancelled'
+            """,
+            (clinic_id, doctor_id, first_day, last_day),
+        )
+    }
+
+    free = {}
+
+    for offset in range((last_day - first_day).days + 1):
+        day = first_day + timedelta(days=offset)
+
+        if day < now.date() or day.weekday() not in weekdays:
+            continue
+
+        slots = [
+            slot for slot in all_slots
+            if (day, slot) not in booked
+            and (day > now.date() or slot > now.strftime("%H:%M"))
+        ]
+
+        if slots:
+            free[day] = slots
+
+    return free
+
+
+def get_selected_free_slots(clinic_id, data, first_day, last_day):
+    """Tanlangan shifokorning bo'sh vaqtlari."""
+    return get_free_slots(
+        clinic_id,
+        data["selected_doctor_id"],
+        data["selected_working_days"],
+        data["selected_working_hours"],
+        first_day,
+        last_day,
     )
 
-    return {
-        row[0].strftime("%H:%M")
-        for row in rows
-    }
+
+def parse_typed_date(text):
+    """Sanani tugmasiz yozganlar uchun: 2026-12-10 yoki 10.12.2026."""
+    for date_format in ("%Y-%m-%d", "%d.%m.%Y"):
+        try:
+            return datetime.strptime((text or "").strip(), date_format).date()
+        except ValueError:
+            continue
+
+    return None
 
 
 def get_patient_appointments(clinic_id, patient_telegram_id):
@@ -223,36 +283,78 @@ def cancel_patient_appointment(clinic_id, appointment_id, patient_telegram_id):
         connection.close()
 
 
-def format_price(price):
-    return f"{price:,.0f}".replace(",", " ")
+def booking_summary(data, language):
+    """Tekshirish va saqlash xabarlaridagi umumiy qator matnlari."""
+    lines = (
+        ("specialty", get_specialty_name(data["selected_specialty"], language)),
+        ("doctor", data["selected_doctor_name"]),
+        ("result_date", format_date(
+            date.fromisoformat(data["selected_date"]), language
+        )),
+        ("time", data["selected_time"]),
+        ("full_name", data["patient_name"]),
+        ("phone", data["patient_phone"]),
+        ("consultation_price", format_money(data["selected_price"], language)),
+    )
+
+    return "".join(
+        f"{get_text(language, key)}: {value}\n" for key, value in lines
+    )
+
+
+async def ask_day(message, state, language, intro):
+    """Bo'sh kunlarni tugma qilib ko'rsatadi."""
+    data = await state.get_data()
+    today = datetime.now(TIMEZONE).date()
+    free = get_selected_free_slots(
+        message.bot.clinic_id, data,
+        today, today + timedelta(days=BOOKING_DAYS_AHEAD),
+    )
+
+    if not free:
+        await state.clear()
+        await message.answer(
+            get_text(language, "no_free_days"),
+            reply_markup=get_main_menu(message.bot.clinic_id, language),
+        )
+        return
+
+    day_options = {
+        format_date(day, language): day.isoformat()
+        for day in list(free)[:MAX_DAY_BUTTONS]
+    }
+
+    await state.update_data(day_options=day_options)
+    await state.set_state(AppointmentStates.appointment_date)
+    await message.answer(
+        intro, reply_markup=make_keyboard(list(day_options), language)
+    )
 
 
 # =====================================
 # ORQAGA / JORIY YOZILISHNI BEKOR QILISH
 # =====================================
 
-@router.message(F.text == BACK_BUTTON)
+@router.message(get_text_filter("booking_back"))
 async def cancel_appointment_flow(message: Message, state: FSMContext):
-    await state.clear()
+    await leave_booking(message, state, "booking_stopped")
 
-    from keyboards import get_main_menu
+
+@router.message(get_text_filter("booking_discard"))
+async def cancel_draft(message: Message, state: FSMContext):
+    await leave_booking(message, state, "booking_discarded")
+
+
+async def leave_booking(message, state, text_key):
+    """Jarayonni yopadi va sababini aytib, bosh menyuni qaytaradi."""
+    await state.clear()
 
     clinic_id = getattr(message.bot, "clinic_id", None)
-    await message.answer(
-        "Joriy yozilish jarayoni bekor qilindi.",
-        reply_markup=get_main_menu(clinic_id, "uz"),
-    )
-
-
-@router.message(F.text == CANCEL_DRAFT_BUTTON)
-async def cancel_draft(message: Message, state: FSMContext):
-    await state.clear()
-
-    from keyboards import get_main_menu
+    language = get_user_language(message)
 
     await message.answer(
-        "Yozilish tasdiqlanmadi va saqlanmadi.",
-        reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
+        get_text(language, text_key),
+        reply_markup=get_main_menu(clinic_id, language),
     )
 
 
@@ -260,24 +362,24 @@ async def cancel_draft(message: Message, state: FSMContext):
 # QABULGA YOZILISHNI BOSHLASH
 # =====================================
 
-@router.message(F.text == APPOINTMENT_BUTTON)
+@router.message(get_text_filter("appointment"))
 async def start_appointment(message: Message, state: FSMContext):
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if not appointments_enabled(clinic_id):
+        await leave_booking(message, state, "booking_unavailable")
         return
 
     columns, rows = get_doctors_by_clinic(clinic_id)
     doctors = [dict(zip(columns, row)) for row in rows]
 
     specialties = list(dict.fromkeys(
-        doctor["specialty"] for doctor in doctors
+        doctor["specialty"] for doctor in doctors if doctor["specialty"]
     ))
 
     if not specialties:
-        await message.answer(
-            "Hozircha shifokorlar ro'yxati mavjud emas."
-        )
+        await message.answer(get_text(language, "no_doctors"))
         return
 
     await state.clear()
@@ -285,8 +387,10 @@ async def start_appointment(message: Message, state: FSMContext):
     await state.set_state(AppointmentStates.specialty)
 
     await message.answer(
-        "Qaysi mutaxassislik bo'yicha qabulga yozilmoqchisiz?",
-        reply_markup=make_keyboard(specialties),
+        get_text(language, "ask_specialty"),
+        reply_markup=make_keyboard([
+            get_specialty_name(name, language) for name in specialties
+        ], language),
     )
 
 
@@ -296,24 +400,28 @@ async def start_appointment(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.specialty)
 async def select_specialty(message: Message, state: FSMContext):
+    language = get_user_language(message)
     data = await state.get_data()
-    specialties = data.get("available_specialties", [])
 
-    if message.text not in specialties:
-        await message.answer(
-            "Iltimos, ro'yxatdan mutaxassislikni tanlang."
-        )
+    specialty = next(
+        (
+            name for name in data.get("available_specialties", [])
+            if message.text in (name, get_specialty_name(name, language))
+        ),
+        None,
+    )
+
+    if specialty is None:
+        await message.answer(get_text(language, "choose_from_list"))
         return
 
     columns, rows = get_doctors_by_specialty(
-        message.text, message.bot.clinic_id
+        specialty, message.bot.clinic_id
     )
     doctors = [dict(zip(columns, row)) for row in rows]
 
     if not doctors:
-        await message.answer(
-            "Bu yo'nalishda hozircha shifokor mavjud emas."
-        )
+        await message.answer(get_text(language, "no_doctors_in_specialty"))
         return
 
     available_doctors = [
@@ -328,16 +436,16 @@ async def select_specialty(message: Message, state: FSMContext):
     ]
 
     await state.update_data(
-        selected_specialty=message.text,
+        selected_specialty=specialty,
         available_doctors=available_doctors,
     )
     await state.set_state(AppointmentStates.doctor)
 
     await message.answer(
-        "Kerakli shifokorni tanlang:",
+        get_text(language, "ask_doctor"),
         reply_markup=make_keyboard([
             doctor["name"] for doctor in available_doctors
-        ]),
+        ], language),
     )
 
 
@@ -347,36 +455,39 @@ async def select_specialty(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.doctor)
 async def select_doctor(message: Message, state: FSMContext):
+    language = get_user_language(message)
     data = await state.get_data()
-    doctors = data.get("available_doctors", [])
 
-    selected_doctor = next(
-        (doctor for doctor in doctors if doctor["name"] == message.text),
+    doctor = next(
+        (
+            item for item in data.get("available_doctors", [])
+            if item["name"] == message.text
+        ),
         None,
     )
 
-    if not selected_doctor:
-        await message.answer(
-            "Iltimos, ro'yxatdan shifokorni tanlang."
-        )
+    if not doctor:
+        await message.answer(get_text(language, "choose_from_list"))
         return
 
     await state.update_data(
-        selected_doctor_id=selected_doctor["id"],
-        selected_doctor_name=selected_doctor["name"],
-        selected_working_days=selected_doctor["working_days"],
-        selected_working_hours=selected_doctor["working_hours"],
-        selected_price=selected_doctor["consultation_price"],
+        selected_doctor_id=doctor["id"],
+        selected_doctor_name=doctor["name"],
+        selected_working_days=doctor["working_days"],
+        selected_working_hours=doctor["working_hours"],
+        selected_price=doctor["consultation_price"],
     )
-    await state.set_state(AppointmentStates.appointment_date)
 
-    await message.answer(
-        f"Shifokor: {selected_doctor['name']}\n"
-        f"Ish kunlari: {selected_doctor['working_days']}\n"
-        f"Ish vaqti: {selected_doctor['working_hours']}\n\n"
-        "Qabul sanasini kiriting.\n"
-        "Masalan: 2026-12-10",
-        reply_markup=make_keyboard([]),
+    not_specified = get_text(language, "not_specified")
+    days = translate_days(doctor["working_days"] or not_specified, language)
+
+    await ask_day(
+        message, state, language,
+        f"{get_text(language, 'doctor')}: {doctor['name']}\n"
+        f"{get_text(language, 'working_days')}: {days}\n"
+        f"{get_text(language, 'working_time')}: "
+        f"{doctor['working_hours'] or not_specified}\n\n"
+        f"{get_text(language, 'ask_date')}",
     )
 
 
@@ -386,55 +497,30 @@ async def select_doctor(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.appointment_date)
 async def select_appointment_date(message: Message, state: FSMContext):
-    try:
-        selected_date = datetime.strptime(
-            (message.text or "").strip(), "%Y-%m-%d"
-        ).date()
-    except ValueError:
-        await message.answer(
-            "Sanani YYYY-MM-DD formatida kiriting.\n"
-            "Masalan: 2026-12-10"
-        )
-        return
-
-    today = datetime.now(TIMEZONE).date()
-
-    if selected_date < today:
-        await message.answer(
-            "O'tgan sanaga qabulga yozilish mumkin emas."
-        )
-        return
-
+    language = get_user_language(message)
     data = await state.get_data()
-    working_days = get_working_weekdays(data["selected_working_days"])
+    chosen = data.get("day_options", {}).get(message.text)
 
-    if selected_date.weekday() not in working_days:
-        await message.answer(
-            "Tanlangan kuni shifokor ishlamaydi.\n"
-            f"Ish kunlari: {data['selected_working_days']}"
-        )
-        return
-
-    all_slots = generate_time_slots(data["selected_working_hours"])
-    booked_slots = get_booked_times(
-        message.bot.clinic_id, data["selected_doctor_id"], selected_date
+    selected_date = (
+        date.fromisoformat(chosen) if chosen
+        else parse_typed_date(message.text)
     )
 
-    available_slots = [
-        slot for slot in all_slots if slot not in booked_slots
-    ]
+    if selected_date is None:
+        await message.answer(get_text(language, "bad_date"))
+        return
 
-    if selected_date == today:
-        current_time = datetime.now(TIMEZONE).time()
-        available_slots = [
-            slot for slot in available_slots
-            if datetime.strptime(slot, "%H:%M").time() > current_time
-        ]
+    if selected_date < datetime.now(TIMEZONE).date():
+        await message.answer(get_text(language, "past_date"))
+        return
+
+    available_slots = get_selected_free_slots(
+        message.bot.clinic_id, data, selected_date, selected_date
+    ).get(selected_date)
 
     if not available_slots:
-        await message.answer(
-            "Bu sanada bo'sh vaqt qolmagan.\n"
-            "Boshqa sanani kiriting."
+        await ask_day(
+            message, state, language, get_text(language, "no_free_time")
         )
         return
 
@@ -445,9 +531,19 @@ async def select_appointment_date(message: Message, state: FSMContext):
     await state.set_state(AppointmentStates.appointment_time)
 
     await message.answer(
-        "Bo'sh vaqtni tanlang:",
-        reply_markup=make_keyboard(available_slots),
+        f"{format_date(selected_date, language)}\n\n"
+        f"{get_text(language, 'ask_time')}",
+        reply_markup=make_keyboard(available_slots, language, columns=3),
     )
+
+
+def slot_is_free(clinic_id, data, selected_time):
+    selected_date = date.fromisoformat(data["selected_date"])
+    free = get_selected_free_slots(
+        clinic_id, data, selected_date, selected_date
+    )
+
+    return selected_time in free.get(selected_date, [])
 
 
 # =====================================
@@ -456,33 +552,25 @@ async def select_appointment_date(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.appointment_time)
 async def select_appointment_time(message: Message, state: FSMContext):
+    language = get_user_language(message)
     data = await state.get_data()
-    available_slots = data.get("available_slots", [])
 
-    if message.text not in available_slots:
-        await message.answer(
-            "Iltimos, ro'yxatdan bo'sh vaqtni tanlang."
-        )
+    if message.text not in data.get("available_slots", []):
+        await message.answer(get_text(language, "choose_from_list"))
         return
 
-    appointment_date = date.fromisoformat(data["selected_date"])
-    booked_slots = get_booked_times(
-        message.bot.clinic_id, data["selected_doctor_id"], appointment_date
-    )
-
-    if message.text in booked_slots:
-        await message.answer(
-            "Kechirasiz, bu vaqt hozirgina band qilindi. "
-            "Boshqa sanani tanlash uchun sanani qayta kiriting."
+    if not slot_is_free(message.bot.clinic_id, data, message.text):
+        await ask_day(
+            message, state, language, get_text(language, "slot_taken")
         )
-        await state.set_state(AppointmentStates.appointment_date)
         return
 
     await state.update_data(selected_time=message.text)
     await state.set_state(AppointmentStates.patient_name)
 
     await message.answer(
-        "Iltimos, ism-familiyangizni kiriting:"
+        get_text(language, "ask_name"),
+        reply_markup=make_keyboard([], language),
     )
 
 
@@ -492,20 +580,19 @@ async def select_appointment_time(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.patient_name)
 async def enter_patient_name(message: Message, state: FSMContext):
+    language = get_user_language(message)
     patient_name = (message.text or "").strip()
 
     if len(patient_name) < 3 or len(patient_name) > 255:
-        await message.answer(
-            "Ism-familiyangizni to'g'ri kiriting."
-        )
+        await message.answer(get_text(language, "bad_name"))
         return
 
     await state.update_data(patient_name=patient_name)
     await state.set_state(AppointmentStates.patient_phone)
 
     await message.answer(
-        "Telefon raqamingizni kiriting.\n"
-        "Masalan: +998901234567"
+        get_text(language, "ask_phone"),
+        reply_markup=make_phone_keyboard(language),
     )
 
 
@@ -515,6 +602,8 @@ async def enter_patient_name(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.patient_phone)
 async def enter_patient_phone(message: Message, state: FSMContext):
+    language = get_user_language(message)
+
     # Raqamni yozish ham, kontakt qilib yuborish ham mumkin.
     patient_phone = (
         message.contact.phone_number if message.contact
@@ -526,10 +615,7 @@ async def enter_patient_phone(message: Message, state: FSMContext):
     )
 
     if len(digits) < 9 or len(digits) > 15:
-        await message.answer(
-            "Telefon raqamini to'g'ri kiriting.\n"
-            "Masalan: +998901234567"
-        )
+        await message.answer(get_text(language, "bad_phone"))
         return
 
     await state.update_data(patient_phone=patient_phone)
@@ -538,16 +624,10 @@ async def enter_patient_phone(message: Message, state: FSMContext):
     data = await state.get_data()
 
     await message.answer(
-        "📋 QABUL MA'LUMOTLARINI TEKSHIRING\n\n"
-        f"Mutaxassislik: {data['selected_specialty']}\n"
-        f"Shifokor: {data['selected_doctor_name']}\n"
-        f"Sana: {data['selected_date']}\n"
-        f"Vaqt: {data['selected_time']}\n"
-        f"Ism-familiya: {data['patient_name']}\n"
-        f"Telefon: {patient_phone}\n"
-        f"Qabul narxi: {format_price(data['selected_price'])} so'm\n\n"
-        "Ma'lumotlar to'g'ri bo'lsa, «Tasdiqlash» tugmasini bosing.",
-        reply_markup=make_confirmation_keyboard(),
+        f"{get_text(language, 'check_booking')}\n\n"
+        f"{booking_summary(data, language)}\n"
+        f"{get_text(language, 'press_confirm')}",
+        reply_markup=make_confirmation_keyboard(language),
     )
 
 
@@ -555,84 +635,75 @@ async def enter_patient_phone(message: Message, state: FSMContext):
 # QABULNI TASDIQLASH VA BAZAGA SAQLASH
 # =====================================
 
-@router.message(AppointmentStates.confirmation, F.text == CONFIRM_BUTTON)
+@router.message(
+    AppointmentStates.confirmation, get_text_filter("booking_confirm")
+)
 async def confirm_appointment(message: Message, state: FSMContext):
+    clinic_id = message.bot.clinic_id
+    language = get_user_language(message)
     data = await state.get_data()
 
-    appointment_date = date.fromisoformat(data["selected_date"])
-    appointment_time = time.fromisoformat(data["selected_time"])
+    # Klinika shu orada qabulni o'chirib qo'ygan bo'lishi mumkin.
+    if not appointments_enabled(clinic_id):
+        await leave_booking(message, state, "booking_unavailable")
+        return
 
     # Tasdiqlash paytida vaqtni yana tekshiramiz.
-    booked_slots = get_booked_times(
-        message.bot.clinic_id, data["selected_doctor_id"], appointment_date
-    )
-
-    if data["selected_time"] in booked_slots:
-        await state.clear()
-        await message.answer(
-            "Kechirasiz, tanlangan vaqt hozirgina band qilindi. "
-            "Iltimos, qaytadan qabul vaqtini tanlang."
+    if not slot_is_free(clinic_id, data, data["selected_time"]):
+        await ask_day(
+            message, state, language, get_text(language, "slot_taken")
         )
         return
 
     try:
         appointment_id, queue_number = create_appointment(
-            clinic_id=message.bot.clinic_id,
+            clinic_id=clinic_id,
             doctor_id=data["selected_doctor_id"],
             patient_telegram_id=message.from_user.id,
             patient_name=data["patient_name"],
             patient_phone=data["patient_phone"],
-            appointment_date=appointment_date,
-            appointment_time=appointment_time,
+            appointment_date=date.fromisoformat(data["selected_date"]),
+            appointment_time=time.fromisoformat(data["selected_time"]),
             consultation_price=data["selected_price"],
         )
 
     except Exception as error:
         # PostgreSQL unique violation: vaqt yoki navbat boshqa yozilishda band.
         if getattr(error, "sqlstate", None) == "23505":
-            await state.clear()
-            await message.answer(
-                "Kechirasiz, bu vaqt boshqa bemor tomonidan band qilindi. "
-                "Iltimos, yangi vaqt tanlab qayta yoziling."
+            await ask_day(
+                message, state, language, get_text(language, "slot_taken")
             )
             return
 
         logger.exception("Qabulni saqlashda xato")
-        await state.clear()
-        await message.answer(
-            "Qabulni saqlashda xatolik yuz berdi. "
-            "Iltimos, keyinroq urinib ko'ring."
-        )
+        await leave_booking(message, state, "booking_error")
         return
 
     await state.clear()
 
-    from keyboards import get_main_menu
-
-    await message.answer(
-        "✅ Qabulga yozilish so'rovingiz qabul qilindi!\n\n"
-        f"Navbat raqami: {queue_number}\n"
-        f"Qabul ID: {appointment_id}\n"
-        f"Mutaxassislik: {data['selected_specialty']}\n"
-        f"Shifokor: {data['selected_doctor_name']}\n"
-        f"Sana: {data['selected_date']}\n"
-        f"Vaqt: {data['selected_time']}\n"
-        f"Ism-familiya: {data['patient_name']}\n"
-        f"Telefon: {data['patient_phone']}\n"
-        f"Qabul narxi: {format_price(data['selected_price'])} so'm\n\n"
-        "Holati: klinika tasdig'ini kutmoqda.\n"
-        "To'lov: amalga oshirilmagan.\n\n"
-        "Demo to'lovni amalga oshirish uchun quyidagi tugmani bosing. "
-        "Haqiqiy pul yechilmaydi.",
-        reply_markup=make_after_booking_keyboard(appointment_id),
+    response = (
+        f"{get_text(language, 'booking_saved')}\n\n"
+        f"{get_text(language, 'queue_number')}: {queue_number}\n"
+        f"{get_text(language, 'appointment_id')}: {appointment_id}\n"
+        f"{booking_summary(data, language)}\n"
+        f"{get_text(language, 'booking_waiting')}"
     )
+    keyboard = get_main_menu(clinic_id, language)
+
+    if demo_payment_enabled(clinic_id):
+        response += f"\n\n{get_text(language, 'demo_payment_hint')}"
+        keyboard = make_after_booking_keyboard(appointment_id, language)
+
+    await message.answer(response, reply_markup=keyboard)
 
 
-@router.message(AppointmentStates.confirmation, F.text)
+@router.message(AppointmentStates.confirmation)
 async def invalid_confirmation_choice(message: Message):
+    language = get_user_language(message)
+
     await message.answer(
-        "Iltimos, «Tasdiqlash» yoki «Yozilishni bekor qilish» tugmasini bosing.",
-        reply_markup=make_confirmation_keyboard(),
+        get_text(language, "choose_from_list"),
+        reply_markup=make_confirmation_keyboard(language),
     )
 
 
@@ -640,20 +711,25 @@ async def invalid_confirmation_choice(message: Message):
 # DEMO TO'LOV
 # =====================================
 
-@router.message(F.text.startswith(DEMO_PAYMENT_PREFIX))
+def get_button_id(text):
+    """Tugma matnidagi "#12" raqami, topilmasa None."""
+    match = re.search(r"#(\d{1,9})(?!\d)", text)
+    return int(match.group(1)) if match else None
+
+
+@router.message(get_prefix_filter("demo_payment_prefix"))
 async def process_demo_payment(message: Message, state: FSMContext):
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
-    if not appointments_enabled(clinic_id):
+    if not demo_payment_enabled(clinic_id):
         return
 
-    try:
-        appointment_id = int(message.text.split("#", 1)[1].strip())
-    except (ValueError, IndexError):
-        await message.answer("Qabul raqami noto'g'ri.")
-        return
+    appointment_id = get_button_id(message.text)
 
-    await state.clear()
+    if appointment_id is None:
+        await message.answer(get_text(language, "appointment_not_found"))
+        return
 
     try:
         result = complete_demo_payment(
@@ -663,45 +739,27 @@ async def process_demo_payment(message: Message, state: FSMContext):
         )
     except Exception:
         logger.exception("Demo to'lovda xato")
-        from keyboards import get_main_menu
-        await message.answer(
-            "Demo to'lovni amalga oshirishda xatolik yuz berdi. "
-            "Iltimos, keyinroq urinib ko'ring.",
-            reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
-        )
+        await leave_booking(message, state, "demo_payment_error")
         return
-
-    from keyboards import get_main_menu
 
     if not result.get("success"):
-        await message.answer(
-            result.get("message", "To'lov amalga oshmadi."),
-            reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
-        )
+        await leave_booking(message, state, "demo_payment_failed")
         return
 
-    amount_text = format_price(result["amount"])
+    await state.clear()
 
-    if result.get("already_paid"):
-        await message.answer(
-            "✅ Bu qabul uchun demo to'lov avval amalga oshirilgan.\n\n"
-            f"Qabul ID: {result['appointment_id']}\n"
-            f"To'lov summasi: {amount_text} so'm\n"
-            "To'lov holati: PAID",
-            reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
-        )
-        return
+    title = (
+        "demo_payment_again" if result.get("already_paid")
+        else "demo_payment_done"
+    )
 
     await message.answer(
-        "🎉 DEMO TO'LOV MUVAFFAQIYATLI!\n\n"
-        f"To'lov raqami: {result['payment_id']}\n"
-        f"Qabul ID: {result['appointment_id']}\n"
-        f"To'lov summasi: {amount_text} so'm\n"
-        f"Tranzaksiya: {result['transaction_id']}\n"
-        "To'lov holati: PAID\n\n"
-        "Eslatma: bu demo to'lov, haqiqiy pul yechilmadi. "
-        "Qabul klinika tasdig'ini kutmoqda.",
-        reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
+        f"{get_text(language, title)}\n\n"
+        f"{get_text(language, 'appointment_id')}: {result['appointment_id']}\n"
+        f"{get_text(language, 'amount')}: "
+        f"{format_money(result['amount'], language)}\n"
+        f"{get_text(language, 'payment')}: {get_text(language, 'paid')}",
+        reply_markup=get_main_menu(clinic_id, language),
     )
 
 
@@ -709,27 +767,25 @@ async def process_demo_payment(message: Message, state: FSMContext):
 # BEMORNING QABULLARI
 # =====================================
 
-@router.message(F.text == MY_APPOINTMENTS_BUTTON)
+# Klinika yangi yozilishni o'chirib qo'ysa ham, bemor avval olgan
+# qabulini ko'ra oladi va bekor qila oladi.
+@router.message(get_text_filter("my_appointments"))
 async def show_my_appointments(message: Message, state: FSMContext):
     clinic_id = getattr(message.bot, "clinic_id", None)
-
-    if not appointments_enabled(clinic_id):
-        return
-
-    await state.clear()
+    language = get_user_language(message)
 
     appointments = get_patient_appointments(
         clinic_id, message.from_user.id
     )
 
     if not appointments:
-        await message.answer(
-            "Sizda hozircha faol qabullar mavjud emas."
-        )
+        await leave_booking(message, state, "no_appointments")
         return
 
+    await state.clear()
+
     keyboard_items = []
-    response = "📋 SIZNING FAOL QABULLARINGIZ\n\n"
+    response = f"{get_text(language, 'my_appointments_title')}\n\n"
 
     for row in appointments:
         (
@@ -744,34 +800,45 @@ async def show_my_appointments(message: Message, state: FSMContext):
             payment_status,
         ) = row
 
-        time_text = appointment_time.strftime("%H:%M")
-        date_text = appointment_date.strftime("%Y-%m-%d")
+        paid = "paid" if payment_status == "paid" else "unpaid"
 
-        response += (
-            f"Navbat raqami: {queue_number}\n"
-            f"Qabul ID: {appointment_id}\n"
-            f"Mutaxassislik: {specialty}\n"
-            f"Shifokor: {doctor_name}\n"
-            f"Sana: {date_text}\n"
-            f"Vaqt: {time_text}\n"
-            f"Holati: {STATUS_LABELS.get(status, status)}\n"
-            f"To'lov: {'to‘langan' if payment_status == 'paid' else 'to‘lanmagan'}\n\n"
+        lines = (
+            ("queue_number", queue_number),
+            ("appointment_id", appointment_id),
+            ("specialty", get_specialty_name(specialty, language)),
+            ("doctor", doctor_name),
+            ("result_date", format_date(appointment_date, language)),
+            ("time", appointment_time.strftime("%H:%M")),
+            ("status", get_text(language, f"status_{status}")),
+            ("payment", get_text(language, paid)),
         )
+        response += "".join(
+            f"{get_text(language, key)}: {value}\n" for key, value in lines
+        ) + "\n"
 
         # To'lanmagan qabul uchun demo to'lov tugmasi.
-        if payment_status != "paid":
-            keyboard_items.append(f"{DEMO_PAYMENT_PREFIX}{appointment_id}")
+        if paid == "unpaid" and demo_payment_enabled(clinic_id):
+            keyboard_items.append(
+                f"{get_text(language, 'demo_payment_prefix')}{appointment_id}"
+            )
 
         # Tugmadagi ID ichki identifikator; bemorga navbat raqami alohida ko'rsatiladi.
         keyboard_items.append(
-            f"❌ Bekor qilish #{appointment_id} (navbat {queue_number})"
+            f"{get_text(language, 'booking_cancel_prefix')}{appointment_id} "
+            f"({get_text(language, 'queue_word')} {queue_number})"
         )
 
     await state.set_state(AppointmentStates.my_appointments)
-    await message.answer(
-        response + "Bekor qilmoqchi bo'lgan qabulingizni tanlang:",
-        reply_markup=make_keyboard(keyboard_items),
-    )
+    keyboard = make_keyboard(keyboard_items, language)
+    # Bu yerda "Bekor qilish" emas, "Bosh menyu" tugmasi tushunarliroq.
+    keyboard.keyboard[-1] = [
+        KeyboardButton(text=get_text(language, "back_main"))
+    ]
+
+    parts = split_message(response + get_text(language, "choose_to_cancel"))
+
+    for part in parts:
+        await message.answer(part, reply_markup=keyboard)
 
 
 # =====================================
@@ -780,47 +847,30 @@ async def show_my_appointments(message: Message, state: FSMContext):
 
 @router.message(
     AppointmentStates.my_appointments,
-    F.text.startswith("❌ Bekor qilish #"),
+    get_prefix_filter("booking_cancel_prefix"),
 )
-async def cancel_saved_appointment(
-    message: Message,
-    state: FSMContext,
-):
-    try:
-        button_value = message.text.split("#", 1)[1]
-        appointment_id = int(button_value.split()[0])
-    except (ValueError, IndexError):
-        await message.answer("Qabul raqami noto'g'ri.")
-        return
+async def cancel_saved_appointment(message: Message, state: FSMContext):
+    clinic_id = message.bot.clinic_id
+    language = get_user_language(message)
+    appointment_id = get_button_id(message.text)
 
-    cancelled_appointment = cancel_patient_appointment(
-        message.bot.clinic_id,
-        appointment_id,
-        message.from_user.id,
+    cancelled = appointment_id and cancel_patient_appointment(
+        clinic_id, appointment_id, message.from_user.id
     )
 
-    if cancelled_appointment is None:
-        await message.answer(
-            "Qabul topilmadi yoki u avval bekor qilingan."
-        )
-        await state.clear()
+    if not cancelled:
+        await leave_booking(message, state, "appointment_not_found")
         return
 
-    cancelled_id, cancelled_queue_number = cancelled_appointment
     await state.clear()
-
-    from keyboards import get_main_menu
-
     await message.answer(
-        f"✅ {cancelled_queue_number}-navbatdagi qabulingiz bekor qilindi.\n"
-        f"Qabul ID: {cancelled_id}\n"
-        "Ushbu vaqt yana boshqa bemorlar uchun bo'shatildi.",
-        reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
+        get_text(language, "appointment_cancelled").format(queue=cancelled[1]),
+        reply_markup=get_main_menu(clinic_id, language),
     )
 
 
 @router.message(AppointmentStates.my_appointments)
 async def invalid_my_appointments_choice(message: Message):
     await message.answer(
-        "Iltimos, bekor qilmoqchi bo'lgan qabulingiz tugmasini tanlang."
+        get_text(get_user_language(message), "choose_from_list")
     )

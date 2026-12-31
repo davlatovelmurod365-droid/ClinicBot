@@ -1,5 +1,5 @@
 
-from aiogram import Router, F
+from aiogram import Router
 from aiogram.types import (
     Message,
     ReplyKeyboardMarkup,
@@ -8,8 +8,13 @@ from aiogram.types import (
     InlineKeyboardButton
 )
 
-from keyboards import get_main_menu
 from repositories.clinic_repository import get_clinic_by_id
+from services.translation_service import (
+    get_text,
+    get_text_filter,
+    get_user_language,
+    translate_days,
+)
 
 
 router = Router()
@@ -32,14 +37,14 @@ def get_clinic_data(clinic_id):
 # XARITA TUGMALARINI YARATISH
 # =========================
 
-def get_maps_keyboard(google_maps_url=None, yandex_maps_url=None):
+def get_maps_keyboard(language, google_maps_url=None, yandex_maps_url=None):
 
     buttons = []
 
     if yandex_maps_url:
         buttons.append(
             InlineKeyboardButton(
-                text="🗺 Yandex Xarita",
+                text=get_text(language, "yandex_map"),
                 url=yandex_maps_url
             )
         )
@@ -64,37 +69,47 @@ def get_maps_keyboard(google_maps_url=None, yandex_maps_url=None):
 # KLINIKA ICHKI MENYUSI
 # =========================
 
-clinic_menu = ReplyKeyboardMarkup(
-    keyboard=[
-        [
-            KeyboardButton(text="📍 Manzil"),
-            KeyboardButton(text="🕒 Ish vaqti")
+def get_clinic_menu(language):
+    rows = (
+        ("clinic_address", "working_hours"),
+        ("contact", "clinic_services"),
+        ("back_main",),
+    )
+
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text=get_text(language, key)) for key in row]
+            for row in rows
         ],
-        [
-            KeyboardButton(text="📞 Aloqa"),
-            KeyboardButton(text="🩺 Bizning xizmatlar")
-        ],
-        [
-            KeyboardButton(text="⬅️ Bosh menyu")
-        ]
-    ],
-    resize_keyboard=True
-)
+        resize_keyboard=True,
+    )
+
+
+def get_services_list(language):
+    """Klinika bo'limlari ro'yxati, bosh menyudagi nomlar bilan bir xil."""
+    return "\n".join(
+        get_text(language, key)
+        for key in (
+            "doctors", "diagnostics", "laboratory", "treatment", "operations"
+        )
+    )
 
 
 # =========================
 # KLINIKA HAQIDA
 # =========================
 
-@router.message(F.text == "📍 Klinika haqida")
+@router.message(get_text_filter("clinic_info"))
 async def clinic_info(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
+    no_info = get_text(language, "no_info")
     clinic = get_clinic_data(clinic_id)
 
     if not clinic:
         await message.answer(
-            "Klinika ma'lumotlari topilmadi."
+            no_info
         )
         return
 
@@ -105,18 +120,13 @@ async def clinic_info(message: Message):
 
     await message.answer(
         f"🏥 {name}\n\n"
-        "Zamonaviy tibbiy xizmatlar ko'rsatishga "
-        "mo'ljallangan klinika.\n\n"
-        "👨‍⚕️ Malakali mutaxassislar\n"
-        "🔬 Zamonaviy diagnostika\n"
-        "🧪 Laboratoriya tahlillari\n"
-        "💊 Davolash va muolajalar\n"
-        "🏥 Jarrohlik xizmatlari\n\n"
-        f"📍 Manzil: {address or 'Kiritilmagan'}\n"
-        f"📞 Telefon: {phone or 'Kiritilmagan'}\n"
-        f"🕒 Ish vaqti: {working_hours or 'Kiritilmagan'}\n\n"
-        "Kerakli bo'limni tanlang:",
-        reply_markup=clinic_menu
+        f"{get_text(language, 'clinic_about')}\n\n"
+        f"{get_services_list(language)}\n\n"
+        f"📍 {get_text(language, 'address')}: {address or no_info}\n"
+        f"📞 {get_text(language, 'phone')}: {phone or no_info}\n"
+        f"{get_text(language, 'working_hours')}: {translate_days(working_hours or no_info, language)}\n\n"
+        f"{get_text(language, 'select_section')}",
+        reply_markup=get_clinic_menu(language)
     )
 
 
@@ -124,15 +134,17 @@ async def clinic_info(message: Message):
 # KLINIKA MANZILI
 # =========================
 
-@router.message(F.text == "📍 Manzil")
+@router.message(get_text_filter("clinic_address"))
 async def clinic_address(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
+    no_info = get_text(language, "no_info")
     clinic = get_clinic_data(clinic_id)
 
     if not clinic:
         await message.answer(
-            "Klinika ma'lumotlari topilmadi."
+            no_info
         )
         return
 
@@ -144,17 +156,16 @@ async def clinic_address(message: Message):
     yandex_maps_url = clinic[10]
 
     text = (
-        "📍 BIZNING MANZILIMIZ\n\n"
+        f"{get_text(language, 'address_title')}\n\n"
         f"🏥 {clinic[1]}\n\n"
-        f"Manzil: {address or 'Kiritilmagan'}\n"
+        f"{get_text(language, 'address')}: {address or no_info}\n"
     )
 
     if landmark:
-        text += f"\n📌 Mo'ljal: {landmark}\n"
-
-    text += "\nXaritadan joylashuvimizni ko'rishingiz mumkin."
+        text += f"\n{get_text(language, 'landmark')}: {landmark}\n"
 
     maps_keyboard = get_maps_keyboard(
+        language,
         google_maps_url,
         yandex_maps_url
     )
@@ -176,23 +187,25 @@ async def clinic_address(message: Message):
 # ISH VAQTI
 # =========================
 
-@router.message(F.text == "🕒 Ish vaqti")
+@router.message(get_text_filter("working_hours"))
 async def clinic_working_hours(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
+    no_info = get_text(language, "no_info")
     clinic = get_clinic_data(clinic_id)
 
     if not clinic:
         await message.answer(
-            "Klinika ma'lumotlari topilmadi."
+            no_info
         )
         return
 
     working_hours = clinic[4]
 
     await message.answer(
-        "🕒 ISH VAQTI\n\n"
-        f"{working_hours or 'Ma’lumot kiritilmagan'}"
+        f"{get_text(language, 'working_hours')}\n\n"
+        f"{translate_days(working_hours or no_info, language)}"
     )
 
 
@@ -200,15 +213,17 @@ async def clinic_working_hours(message: Message):
 # KLINIKA ALOQA
 # =========================
 
-@router.message(F.text == "📞 Aloqa")
+@router.message(get_text_filter("contact"))
 async def clinic_contact(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
+    no_info = get_text(language, "no_info")
     clinic = get_clinic_data(clinic_id)
 
     if not clinic:
         await message.answer(
-            "Klinika ma'lumotlari topilmadi."
+            no_info
         )
         return
 
@@ -216,8 +231,8 @@ async def clinic_contact(message: Message):
     phone = clinic[2]
 
     await message.answer(
-        f"📞 {name} — ALOQA\n\n"
-        f"Telefon: {phone or 'Kiritilmagan'}"
+        f"📞 {name}\n\n"
+        f"{get_text(language, 'phone')}: {phone or no_info}"
     )
 
 
@@ -225,32 +240,13 @@ async def clinic_contact(message: Message):
 # KLINIKA XIZMATLARI
 # =========================
 
-@router.message(F.text == "🩺 Bizning xizmatlar")
+@router.message(get_text_filter("clinic_services"))
 async def clinic_services(message: Message):
 
-    await message.answer(
-        "🩺 BIZNING XIZMATLAR\n\n"
-        "👨‍⚕️ Shifokorlar qabuli\n"
-        "🔬 Diagnostika\n"
-        "🧪 Laboratoriya tahlillari\n"
-        "💊 Davolash va muolajalar\n"
-        "🏥 Jarrohlik amaliyotlari\n\n"
-        "Batafsil ma'lumot olish uchun "
-        "bosh menyudagi tegishli bo'limni tanlang."
-    )
-
-
-# =========================
-# BOSH MENYUGA QAYTISH
-# =========================
-
-@router.message(F.text == "⬅️ Bosh menyu")
-async def back_to_main(message: Message):
-
-    clinic_id = getattr(message.bot, "clinic_id", None)
-    main_menu = get_main_menu(clinic_id)
+    language = get_user_language(message)
 
     await message.answer(
-        "🏠 Bosh menyu:",
-        reply_markup=main_menu
+        f"{get_text(language, 'services_title')}\n\n"
+        f"{get_services_list(language)}\n\n"
+        f"{get_text(language, 'services_hint')}"
     )

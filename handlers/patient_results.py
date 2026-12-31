@@ -9,6 +9,11 @@ from aiogram.types import (
 from database import fetch_all, fetch_one, execute_query
 from keyboards import get_main_menu
 from services.message_utils import split_message
+from services.translation_service import (
+    get_text,
+    get_text_filter,
+    get_user_language,
+)
 
 
 router = Router()
@@ -18,28 +23,24 @@ router = Router()
 # KEYBOARDS
 # =====================================
 
-contact_keyboard = ReplyKeyboardMarkup(
-    keyboard=[
-        [
-            KeyboardButton(
-                text="📱 Telefon raqamimni tasdiqlash",
-                request_contact=True
-            )
+def get_contact_keyboard(language):
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(
+                text=get_text(language, "share_phone"), request_contact=True
+            )],
+            [KeyboardButton(text=get_text(language, "back_main"))],
         ],
-        [
-            KeyboardButton(text="⬅️ Bosh menyu")
-        ]
-    ],
-    resize_keyboard=True,
-    one_time_keyboard=True
-)
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
 
 
 # =====================================
 # NATIJALAR MENYUSINI YARATISH
 # =====================================
 
-def create_results_menu(results):
+def create_results_menu(results, language):
 
     keyboard = []
 
@@ -60,11 +61,11 @@ def create_results_menu(results):
         ])
 
     keyboard.append([
-        KeyboardButton(text="📚 Natijalar tarixi")
+        KeyboardButton(text=get_text(language, "results_history"))
     ])
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Bosh menyu")
+        KeyboardButton(text=get_text(language, "back_main"))
     ])
 
     return ReplyKeyboardMarkup(
@@ -191,13 +192,14 @@ def get_patient_results(patient_id, clinic_id):
 # NATIJALAR MENYUSI
 # =====================================
 
-@router.message(F.text == "📄 Natijalarim")
+@router.message(get_text_filter("patient_results"))
 async def show_results_menu(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
-        await message.answer("Klinika aniqlanmadi.")
+        await message.answer(get_text(language, "clinic_not_found"))
         return
 
     patient = get_patient_by_telegram_id(
@@ -208,10 +210,9 @@ async def show_results_menu(message: Message):
     if not patient:
 
         await message.answer(
-            "📄 Natijalarim\n\n"
-            "Tahlil natijalarini ko'rish uchun "
-            "telefon raqamingizni tasdiqlang.",
-            reply_markup=contact_keyboard
+            f"{get_text(language, 'results_title')}\n\n"
+            f"{get_text(language, 'confirm_phone')}",
+            reply_markup=get_contact_keyboard(language)
         )
         return
 
@@ -225,15 +226,15 @@ async def show_results_menu(message: Message):
     if not results:
 
         await message.answer(
-            "Hozircha siz uchun tahlil natijalari mavjud emas.",
-            reply_markup=get_main_menu(clinic_id)
+            get_text(language, "no_results"),
+            reply_markup=get_main_menu(clinic_id, language)
         )
         return
 
     await message.answer(
-        "📄 Bemor tahlil natijalari\n\n"
-        "Kerakli tahlil turini tanlang:",
-        reply_markup=create_results_menu(results)
+        f"{get_text(language, 'results_title')}\n\n"
+        f"{get_text(language, 'select_test')}",
+        reply_markup=create_results_menu(results, language)
     )
 
 
@@ -245,15 +246,16 @@ async def show_results_menu(message: Message):
 async def receive_contact(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
-        await message.answer("Klinika aniqlanmadi.")
+        await message.answer(get_text(language, "clinic_not_found"))
         return
 
     contact = message.contact
     telegram_id = message.from_user.id
 
-    clinic_menu = get_main_menu(clinic_id)
+    clinic_menu = get_main_menu(clinic_id, language)
 
     # Faqat foydalanuvchining o'z kontakti qabul qilinadi.
     # user_id bo'lmagan kontakt ham rad etiladi: uni telefon kitobidan
@@ -261,8 +263,8 @@ async def receive_contact(message: Message):
     if contact.user_id != telegram_id:
 
         await message.answer(
-            "⚠️ Iltimos, o'zingizning telefon raqamingizni yuboring.",
-            reply_markup=contact_keyboard
+            get_text(language, "wrong_contact"),
+            reply_markup=get_contact_keyboard(language)
         )
         return
 
@@ -274,8 +276,8 @@ async def receive_contact(message: Message):
     if len(matches) == 0:
 
         await message.answer(
-            "❌ Telefon raqamingiz ushbu klinika bazasidan topilmadi.\n\n"
-            "Klinika administratoriga murojaat qiling.",
+            f"{get_text(language, 'phone_not_found')}\n\n"
+            f"{get_text(language, 'contact_admin')}",
             reply_markup=clinic_menu
         )
         return
@@ -283,9 +285,8 @@ async def receive_contact(message: Message):
     if len(matches) > 1:
 
         await message.answer(
-            "⚠️ Ushbu telefon raqami bir nechta bemor yozuviga mos keldi.\n\n"
-            "Xavfsizlik uchun hisob avtomatik bog'lanmadi. "
-            "Klinika administratoriga murojaat qiling.",
+            f"{get_text(language, 'duplicate_phone')}\n\n"
+            f"{get_text(language, 'contact_admin')}",
             reply_markup=clinic_menu
         )
         return
@@ -303,8 +304,8 @@ async def receive_contact(message: Message):
     if existing_telegram_id and existing_telegram_id != telegram_id:
 
         await message.answer(
-            "⚠️ Ushbu bemor yozuvi boshqa Telegram hisobiga bog'langan.\n\n"
-            "Klinika administratoriga murojaat qiling.",
+            f"⚠️ {get_text(language, 'already_linked')}\n\n"
+            f"{get_text(language, 'contact_admin')}",
             reply_markup=clinic_menu
         )
         return
@@ -318,8 +319,7 @@ async def receive_contact(message: Message):
     if linked == 0:
 
         await message.answer(
-            "❌ Telegram hisobini bog'lash amalga oshmadi.\n\n"
-            "Keyinroq qayta urinib ko'ring.",
+            get_text(language, "link_failed"),
             reply_markup=clinic_menu
         )
         return
@@ -330,24 +330,17 @@ async def receive_contact(message: Message):
     )
 
     if results:
-
-        reply_markup = create_results_menu(results)
-
-        response_text = (
-            "✅ Telegram hisobingiz bog'landi!\n\n"
-            f"👤 Bemor: {full_name}\n\n"
-            "Endi tahlil natijalarini ko'rishingiz mumkin."
-        )
-
+        reply_markup = create_results_menu(results, language)
+        next_step = get_text(language, "select_test")
     else:
-
         reply_markup = clinic_menu
+        next_step = get_text(language, "no_results")
 
-        response_text = (
-            "✅ Telegram hisobingiz bog'landi!\n\n"
-            f"👤 Bemor: {full_name}\n\n"
-            "Hozircha siz uchun tahlil natijalari mavjud emas."
-        )
+    response_text = (
+        f"{get_text(language, 'account_linked')}\n\n"
+        f"👤 {get_text(language, 'patient')}: {full_name}\n\n"
+        f"{next_step}"
+    )
 
     await message.answer(
         response_text,
@@ -363,6 +356,7 @@ async def receive_contact(message: Message):
 async def show_selected_test(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
         return
@@ -408,14 +402,14 @@ async def show_selected_test(message: Message):
 
         date_text = (
             result_date.strftime("%d.%m.%Y")
-            if result_date else "Ko'rsatilmagan"
+            if result_date else get_text(language, "not_specified")
         )
 
         result_message = (
             f"🧪 {test_name}\n\n"
-            f"📅 Sana: {date_text}\n\n"
-            f"📋 Natija:\n{result_text}\n\n"
-            f"👨‍⚕️ Shifokor: {doctor_name or 'Ko‘rsatilmagan'}"
+            f"📅 {get_text(language, 'result_date')}: {date_text}\n\n"
+            f"📋 {get_text(language, 'result')}:\n{result_text}\n\n"
+            f"👨‍⚕️ {get_text(language, 'doctor')}: {doctor_name or get_text(language, 'not_specified')}"
         )
 
         for part in split_message(result_message):
@@ -426,10 +420,11 @@ async def show_selected_test(message: Message):
 # NATIJALAR TARIXI
 # =====================================
 
-@router.message(F.text == "📚 Natijalar tarixi")
+@router.message(get_text_filter("results_history"))
 async def results_history(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
         return
@@ -442,8 +437,8 @@ async def results_history(message: Message):
     if not patient:
 
         await message.answer(
-            "Avval telefon raqamingizni tasdiqlang.",
-            reply_markup=contact_keyboard
+            get_text(language, "confirm_phone"),
+            reply_markup=get_contact_keyboard(language)
         )
         return
 
@@ -455,11 +450,11 @@ async def results_history(message: Message):
     if not results:
 
         await message.answer(
-            "Hozircha tahlil natijalari mavjud emas."
+            get_text(language, "no_results")
         )
         return
 
-    history_text = "📚 NATIJALAR TARIXI\n\n"
+    history_text = get_text(language, "history_title") + "\n\n"
 
     for result in results:
 
@@ -467,14 +462,14 @@ async def results_history(message: Message):
 
         date_text = (
             result_date.strftime("%d.%m.%Y")
-            if result_date else "Sana ko'rsatilmagan"
+            if result_date else get_text(language, "not_specified")
         )
 
         history_text += (
             f"🧪 {test_name}\n"
             f"📅 {date_text}\n"
             f"📋 {result_text}\n"
-            f"👨‍⚕️ {doctor_name or 'Ko‘rsatilmagan'}\n\n"
+            f"👨‍⚕️ {doctor_name or get_text(language, 'not_specified')}\n\n"
         )
 
     for part in split_message(history_text):
@@ -485,12 +480,13 @@ async def results_history(message: Message):
 # BOSH MENYUGA QAYTISH
 # =====================================
 
-@router.message(F.text == "⬅️ Bosh menyu")
+@router.message(get_text_filter("back_main"))
 async def back_to_main(message: Message):
 
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     await message.answer(
-        "🏠 Bosh menyu:",
-        reply_markup=get_main_menu(clinic_id)
+        get_text(language, "main_menu"),
+        reply_markup=get_main_menu(clinic_id, language)
     )

@@ -241,13 +241,14 @@ def test_appointment_filters(login, db):
 
 
 def test_cancelled_slot_becomes_free(login, db):
-    from handlers.appointments import get_booked_times
+    from handlers.appointments import get_free_slots
     from datetime import date, timedelta
     appointment, day = add_appointment(db), date.today() + timedelta(days=1)
     doctor = db.execute("SELECT id FROM doctors WHERE clinic_id=1").fetchone()[0]
-    assert get_booked_times(1, doctor, day) == {"10:00"}
+    schedule = (1, doctor, "Dushanba – Yakshanba", "09:00 – 17:00", day, day)
+    assert "10:00" not in get_free_slots(*schedule)[day]
     login("admin_a").post(f"/appointments/{appointment}/status", data={"new_status": "cancelled"})
-    assert get_booked_times(1, doctor, day) == set()
+    assert "10:00" in get_free_slots(*schedule)[day]
 
 
 def test_patients_all_clinics_filter(login):
@@ -256,3 +257,31 @@ def test_patients_all_clinics_filter(login):
     assert client.get("/patients?q=&clinic_filter=").status_code == 200
     assert client.get("/patients?q=&clinic_filter=1").status_code == 200
     assert client.get("/patients?clinic_filter=999").status_code == 400
+
+
+def test_booking_switch_per_clinic(login, db):
+    """Sozlama saqlanmaguncha eski holat, keyin klinika tanlovi ishlaydi."""
+    from services.features import appointments_enabled
+    assert appointments_enabled(1) and not appointments_enabled(2)
+
+    admin_b = login("admin_b")
+    menu = {"clinic_id": 2, "enabled_buttons": ["doctors"]}
+    admin_b.post("/clinic-settings/menu-update", data=menu)
+    assert not appointments_enabled(2)
+
+    menu["enabled_buttons"] = ["doctors", "appointments"]
+    admin_b.post("/clinic-settings/menu-update", data=menu)
+    assert appointments_enabled(2) and appointments_enabled(1)
+    page = " ".join(admin_b.get("/clinic-settings").text.split())
+    assert 'value="appointments" checked' in page
+
+    login("admin_a").post("/clinic-settings/menu-update",
+                          data={"clinic_id": 1, "enabled_buttons": ["doctors"]})
+    assert not appointments_enabled(1) and appointments_enabled(2)
+
+
+def test_clinic_admin_cannot_switch_other_clinic(login, db):
+    from services.features import appointments_enabled
+    login("admin_a").post("/clinic-settings/menu-update",
+                          data={"clinic_id": 2, "enabled_buttons": ["appointments"]})
+    assert not appointments_enabled(2)

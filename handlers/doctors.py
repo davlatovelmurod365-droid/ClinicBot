@@ -10,13 +10,17 @@ from repositories.doctor_repository import (
 from repositories.specialty_repository import get_specialties_by_clinic
 
 from services.translation_service import (
+    SPECIALTY_NAMES,
     get_text,
     get_text_filter,
     get_specialty_name,
     get_specialty_key,
     get_specialty_filter,
     get_user_language,
+    format_money,
+    translate_days,
 )
+from services.complaints import get_complaints
 
 router = Router()
 
@@ -56,7 +60,7 @@ def get_primus_doctors_menu(language):
 
     for index in range(0, len(names), 2):
         keyboard.append([
-            KeyboardButton(text=name)
+            KeyboardButton(text=get_specialty_name(name, language))
             for name in names[index:index + 2]
         ])
 
@@ -83,15 +87,21 @@ async def is_primus_specialty(message: Message) -> bool:
     if getattr(message.bot, "clinic_id", None) != PRIMUS_CLINIC_ID:
         return False
 
-    if not message.text:
-        return False
+    return find_primus_specialty(message.text) is not None
 
-    names = {
-        item["name"]
-        for item in get_primus_specialties()
-        if item.get("name")
-    }
-    return message.text in names
+
+def find_primus_specialty(text):
+    """Istalgan tildagi tugma matnidan bazadagi mutaxassislik nomini topadi."""
+    if not text:
+        return None
+
+    for item in get_primus_specialties():
+        name = item.get("name")
+
+        if name and text in (name, *SPECIALTY_NAMES.get(name, {}).values()):
+            return name
+
+    return None
 
 
 
@@ -435,7 +445,7 @@ async def show_doctors(message: Message):
 
         if not primus_specialties:
             await message.answer(
-                "Hozircha mutaxassisliklar ro'yxati mavjud emas.",
+                get_text(language, "no_doctors"),
                 reply_markup=get_main_menu(clinic_id, language)
             )
             return
@@ -460,12 +470,14 @@ async def show_doctors(message: Message):
 async def show_primus_specialty_info(message: Message):
     language = get_user_language(message)
     clinic_id = getattr(message.bot, "clinic_id", None)
+    not_specified = get_text(language, "not_specified")
+    years = get_text(language, "years")
 
     # Qo'shimcha himoya: bu handler faqat Primus uchun.
     if clinic_id != PRIMUS_CLINIC_ID:
         return
 
-    specialty_name = message.text
+    specialty_name = find_primus_specialty(message.text)
 
     columns, rows = get_doctors_by_specialty(
         specialty_name,
@@ -480,24 +492,21 @@ async def show_primus_specialty_info(message: Message):
     price_label = get_text(language, "consultation_price", "Qabul narxi")
 
     # Primus shifokorlari diagnostika bo'limidagi kabi tartibli formatda.
-    response = f"🩺 {specialty_name.upper()}\n\n"
+    response = f"🩺 {get_specialty_name(specialty_name, language).upper()}\n\n"
 
     if not doctors:
-        response += "Hozircha bu yo'nalishda shifokor mavjud emas."
+        response += get_text(language, "no_doctors_in_specialty")
     else:
         response += f"👨‍⚕️ {specialists_title}\n\n"
 
         for index, doctor in enumerate(doctors, start=1):
             experience = doctor.get("experience")
             price = doctor.get("consultation_price")
-            full_name = doctor.get("full_name") or "Ism ko'rsatilmagan"
-            experience_text = f"{experience} yil" if experience is not None else "Ko'rsatilmagan"
-            price_text = (
-                f"{float(price):,.0f}".replace(",", " ") + " so'm"
-                if price is not None else "Ko'rsatilmagan"
-            )
-            working_days = doctor.get("working_days") or "Ko'rsatilmagan"
-            working_hours = doctor.get("working_hours") or "Ko'rsatilmagan"
+            full_name = doctor.get("full_name") or not_specified
+            experience_text = f"{experience} {years}" if experience is not None else not_specified
+            price_text = format_money(price, language)
+            working_days = translate_days(doctor.get("working_days") or not_specified, language)
+            working_hours = doctor.get("working_hours") or not_specified
 
             response += (
                 f"{index}. 👨‍⚕️ {full_name}\n\n"
@@ -519,6 +528,9 @@ async def show_primus_specialty_info(message: Message):
 async def show_specialty_info(message: Message):
     language = get_user_language(message)
     clinic_id = getattr(message.bot, "clinic_id", None)
+
+    not_specified = get_text(language, "not_specified")
+    years = get_text(language, "years")
 
     specialty_key = get_specialty_key(message.text)
 
@@ -548,23 +560,17 @@ async def show_specialty_info(message: Message):
             experience = doctor.get("experience")
             price = doctor.get("consultation_price")
 
-            if price is not None:
-                price_text = (
-                        f"{float(price):,.0f}".replace(",", " ")
-                        + " so'm"
-                )
-            else:
-                price_text = "Ko'rsatilmagan"
+            price_text = format_money(price, language)
 
             doctors.append({
-                "name": doctor.get("full_name") or "Ism ko'rsatilmagan",
+                "name": doctor.get("full_name") or not_specified,
                 "experience": (
-                    f"{experience} yil"
+                    f"{experience} {years}"
                     if experience is not None
-                    else "Ko'rsatilmagan"
+                    else not_specified
                 ),
-                "days": doctor.get("working_days") or "Ko'rsatilmagan",
-                "time": doctor.get("working_hours") or "Ko'rsatilmagan",
+                "days": translate_days(doctor.get("working_days") or not_specified, language),
+                "time": doctor.get("working_hours") or not_specified,
                 "price": price_text,
             })
 
@@ -621,14 +627,16 @@ async def show_specialty_info(message: Message):
     )
 
     # Shikoyatlar
-    for complaint in specialty["complaints"]:
+    for complaint in get_complaints(
+        specialty_key, specialty["complaints"], language
+    ):
         response += f"• {complaint}\n"
 
     response += f"\n{specialists_title}\n\n"
 
     # Shifokorlar
     if not doctors:
-        response += "Bu yo'nalishda hozircha shifokor mavjud emas.\n\n"
+        response += get_text(language, "no_doctors_in_specialty") + "\n\n"
     else:
         for index, doctor in enumerate(doctors, start=1):
             response += (

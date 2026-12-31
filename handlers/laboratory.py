@@ -50,19 +50,19 @@ def get_category_back_filter():
 # NARXNI FORMATLASH
 # =====================================
 
-def format_price(price):
+def format_price(price, language="uz"):
     if price is None:
-        return "Narx belgilanmagan"
+        return tr(language, "not_specified", "Narx belgilanmagan")
 
     try:
         amount = Decimal(str(price))
         formatted = f"{amount:,.2f}".rstrip("0").rstrip(".")
         formatted = formatted.replace(",", " ")
 
-        return f"{formatted} so'm"
+        return f"{formatted} {tr(language, 'currency', '')}"
 
     except (InvalidOperation, ValueError, TypeError):
-        return f"{price} so'm"
+        return f"{price} {tr(language, 'currency', '')}"
 
 
 # =====================================
@@ -124,7 +124,7 @@ def create_category_menu(laboratory, language="uz"):
         is_persistent=True,
         input_field_placeholder=tr(
             language,
-            "select_test",
+            "choose_item",
             "Tahlil kategoriyasini tanlang..."
         )
     )
@@ -164,7 +164,7 @@ def create_analysis_menu(analyses, language="uz"):
         is_persistent=True,
         input_field_placeholder=tr(
             language,
-            "select_test",
+            "choose_item",
             "Kerakli tahlilni tanlang..."
         )
     )
@@ -198,7 +198,7 @@ async def laboratory_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Laboratoriya ma'lumotlarini olishda xatolik yuz berdi."
             )
         )
@@ -208,7 +208,7 @@ async def laboratory_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "no_results",
+                "section_empty",
                 "Hozircha laboratoriya tahlillari mavjud emas."
             ),
             reply_markup=create_category_menu([], language)
@@ -223,7 +223,7 @@ async def laboratory_handler(message: Message):
 
     prompt = tr(
         language,
-        "select_test",
+        "choose_item",
         "Kerakli tahlil kategoriyasini tanlang:"
     )
 
@@ -266,7 +266,7 @@ async def laboratory_category_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Laboratoriya kategoriyasini olishda xatolik yuz berdi."
             )
         )
@@ -284,7 +284,7 @@ async def laboratory_category_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "no_results",
+                "section_empty",
                 "Bu kategoriyada hozircha tahlillar mavjud emas."
             ),
             reply_markup=create_category_menu(
@@ -296,7 +296,7 @@ async def laboratory_category_handler(message: Message):
 
     prompt = tr(
         language,
-        "select_test",
+        "choose_item",
         "Kerakli tahlilni tanlang:"
     )
 
@@ -350,7 +350,7 @@ async def laboratory_analysis_detail(message: Message):
             await message.answer(
                 tr(
                     language,
-                    "not_specified",
+                    "item_not_found",
                     "Bu tahlil topilmadi yoki o'chirilgan."
                 ),
                 reply_markup=create_category_menu(
@@ -361,12 +361,12 @@ async def laboratory_analysis_detail(message: Message):
             return
 
         # Baza ma'lumotlari o'z holicha ko'rsatiladi.
-        name = item.get("name") or "Ko'rsatilmagan"
-        category = item.get("category") or "Ko'rsatilmagan"
-        description = item.get("description") or "Ma'lumot kiritilmagan"
-        preparation = item.get("preparation") or "Ma'lumot kiritilmagan"
+        name = item.get("name") or tr(language, "not_specified", "Ko'rsatilmagan")
+        category = item.get("category") or tr(language, "not_specified", "Ko'rsatilmagan")
+        description = item.get("description") or tr(language, "no_info", "Ma'lumot kiritilmagan")
+        preparation = item.get("preparation") or tr(language, "no_info", "Ma'lumot kiritilmagan")
 
-        price_text = format_price(item.get("price"))
+        price_text = format_price(item.get("price"), language)
 
         category_label = tr(language, "category", "Kategoriya")
         description_label = tr(language, "description", "Tavsif")
@@ -377,7 +377,7 @@ async def laboratory_analysis_detail(message: Message):
         )
         price_label = tr(
             language,
-            "consultation_price",
+            "price",
             "Narxi"
         )
 
@@ -403,7 +403,7 @@ async def laboratory_analysis_detail(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Tahlil ma'lumotlarini chiqarishda xatolik yuz berdi."
             )
         )
@@ -433,7 +433,7 @@ async def laboratory_categories_back(message: Message):
 
         prompt = tr(
             language,
-            "select_test",
+            "choose_item",
             "Laboratoriya kategoriyasini tanlang:"
         )
 
@@ -451,7 +451,7 @@ async def laboratory_categories_back(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Kategoriyalarni yuklashda xatolik yuz berdi."
             )
         )

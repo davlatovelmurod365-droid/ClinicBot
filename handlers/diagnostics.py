@@ -89,7 +89,7 @@ def create_diagnostics_menu(diagnostics, language="uz"):
         is_persistent=True,
         input_field_placeholder=tr(
             language,
-            "select_test",
+            "choose_item",
             "Diagnostika xizmatini tanlang..."
         )
     )
@@ -120,7 +120,7 @@ async def diagnostics_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Diagnostika ma'lumotlarini olishda xatolik yuz berdi."
             )
         )
@@ -130,7 +130,7 @@ async def diagnostics_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "no_results",
+                "section_empty",
                 "Hozircha ushbu klinikada diagnostika xizmatlari mavjud emas."
             ),
             reply_markup=create_diagnostics_menu([], language)
@@ -145,7 +145,7 @@ async def diagnostics_handler(message: Message):
 
     prompt = tr(
         language,
-        "select_test",
+        "choose_item",
         "Kerakli tekshiruv xizmatini tanlang:"
     )
 
@@ -196,7 +196,7 @@ async def diagnostic_detail_handler(message: Message):
             await message.answer(
                 tr(
                     language,
-                    "not_specified",
+                    "item_not_found",
                     "Bu diagnostika xizmati topilmadi yoki o'chirilgan."
                 ),
                 reply_markup=create_diagnostics_menu(
@@ -207,10 +207,10 @@ async def diagnostic_detail_handler(message: Message):
             return
 
         # Klinikaga tegishli ma'lumotlar tarjima qilinmaydi.
-        name = item.get("name") or "Ko'rsatilmagan"
-        category = item.get("category") or "Ko'rsatilmagan"
-        description = item.get("description") or "Ma'lumot kiritilmagan"
-        preparation = item.get("preparation") or "Ma'lumot kiritilmagan"
+        name = item.get("name") or tr(language, "not_specified", "Ko'rsatilmagan")
+        category = item.get("category") or tr(language, "not_specified", "Ko'rsatilmagan")
+        description = item.get("description") or tr(language, "no_info", "Ma'lumot kiritilmagan")
+        preparation = item.get("preparation") or tr(language, "no_info", "Ma'lumot kiritilmagan")
 
         price = item.get("price")
 
@@ -219,16 +219,16 @@ async def diagnostic_detail_handler(message: Message):
                 price_value = f"{Decimal(str(price)):,.2f}"
                 price_value = price_value.rstrip("0").rstrip(".")
                 price_value = price_value.replace(",", " ")
-                price_text = f"{price_value} so'm"
+                price_text = f"{price_value} {tr(language, 'currency', '')}"
             except Exception:
-                price_text = f"{price} so'm"
+                price_text = f"{price} {tr(language, 'currency', '')}"
         else:
-            price_text = "Ko'rsatilmagan"
+            price_text = tr(language, "not_specified", "Ko'rsatilmagan")
 
         category_label = tr(language, "category", "Kategoriya")
         description_label = tr(language, "description", "Tavsif")
         preparation_label = tr(language, "preparation", "Tayyorlanish")
-        price_label = tr(language, "consultation_price", "Narxi")
+        price_label = tr(language, "price", "Narxi")
 
         response = (
             f"🔬 {name}\n\n"
@@ -252,7 +252,7 @@ async def diagnostic_detail_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Diagnostika ma'lumotini chiqarishda xatolik yuz berdi."
             )
         )

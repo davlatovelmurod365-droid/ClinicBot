@@ -105,7 +105,7 @@ def create_treatment_menu(treatments, language="uz"):
         is_persistent=True,
         input_field_placeholder=tr(
             language,
-            "select_test",
+            "choose_item",
             "Muolajani tanlang..."
         )
     )
@@ -139,7 +139,7 @@ async def treatment_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Muolajalar ma'lumotlarini olishda xatolik yuz berdi."
             )
         )
@@ -149,7 +149,7 @@ async def treatment_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "no_results",
+                "section_empty",
                 "Hozircha ushbu klinikada muolajalar mavjud emas."
             ),
             reply_markup=create_treatment_menu([], language)
@@ -164,7 +164,7 @@ async def treatment_handler(message: Message):
 
     prompt = tr(
         language,
-        "select_test",
+        "choose_item",
         "Kerakli muolajani tanlang:"
     )
 
@@ -221,7 +221,7 @@ async def treatment_detail_handler(message: Message):
             await message.answer(
                 tr(
                     language,
-                    "not_specified",
+                    "item_not_found",
                     "Bu muolaja topilmadi yoki o'chirilgan."
                 ),
                 reply_markup=create_treatment_menu(
@@ -232,11 +232,11 @@ async def treatment_detail_handler(message: Message):
             return
 
         # Klinikaga tegishli ma'lumotlar tarjima qilinmaydi.
-        name = item.get("name") or "Ko'rsatilmagan"
-        category = item.get("category") or "Ko'rsatilmagan"
-        description = item.get("description") or "Ma'lumot kiritilmagan"
-        duration = item.get("duration") or "Ko'rsatilmagan"
-        preparation = item.get("preparation") or "Ma'lumot kiritilmagan"
+        name = item.get("name") or tr(language, "not_specified", "Ko'rsatilmagan")
+        category = item.get("category") or tr(language, "not_specified", "Ko'rsatilmagan")
+        description = item.get("description") or tr(language, "no_info", "Ma'lumot kiritilmagan")
+        duration = item.get("duration") or tr(language, "not_specified", "Ko'rsatilmagan")
+        preparation = item.get("preparation") or tr(language, "no_info", "Ma'lumot kiritilmagan")
 
         price_text = format_price(
             item.get("price"),
@@ -251,7 +251,7 @@ async def treatment_detail_handler(message: Message):
             "preparation",
             "Tayyorlanish tartibi"
         )
-        price_label = tr(language, "consultation_price", "Narxi")
+        price_label = tr(language, "price", "Narxi")
 
         response = (
             f"💊 {name}\n\n"
@@ -276,7 +276,7 @@ async def treatment_detail_handler(message: Message):
         await message.answer(
             tr(
                 language,
-                "language_error",
+                "load_error",
                 "Muolaja ma'lumotini chiqarishda xatolik yuz berdi."
             )
         )

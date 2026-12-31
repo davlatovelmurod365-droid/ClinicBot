@@ -19,7 +19,7 @@ def test_start_and_dynamic_menu(chat, db):
     assert "🏥 Operatsiyalar" in bot.buttons()
     db.execute("""UPDATE clinic_bot_settings SET enabled_buttons='["doctors"]' WHERE clinic_id=2""")
     bot.send("/start")
-    assert bot.buttons() == ["👨‍⚕️ Shifokorlar"]
+    assert bot.buttons() == ["👨‍⚕️ Shifokorlar", "🌐 Tilni o‘zgartirish"]
 
 
 def test_sections_show_only_own_clinic(chat, db):
@@ -45,7 +45,7 @@ def test_own_contact_opens_results(chat, db):
     add_patient(db)
     bot = chat(1, user_id=500)
     bot.send("📄 Natijalarim")
-    assert "bog'landi" in bot.send(contact={
+    assert "bog‘landi" in bot.send(contact={
         "phone_number": "998901234567", "first_name": "B", "user_id": 500})
     assert "MAXFIY" in bot.send("📚 Natijalar tarixi")
 

@@ -19,6 +19,7 @@ from handlers.operations import router as operations_router
 from handlers.laboratory import router as laboratory_router
 from handlers.patient_results import router as patient_results_router
 from handlers.clinic_info import router as clinic_info_router
+from handlers.language import LANGUAGES, router as language_router
 from handlers.ai_assistant import router as ai_assistant_router
 from handlers import treatment
 
@@ -27,7 +28,7 @@ from repositories.clinic_settings_repository import (
     get_clinic_settings,
 )
 
-from locales import uz, uz_cyrl, ru
+from services.translation_service import LOCALES, get_user_language
 
 
 logging.basicConfig(level=logging.INFO)
@@ -41,12 +42,13 @@ dp = Dispatcher()
 
 MENU_TEXTS = {
     locale.TEXTS[key]
-    for locale in (uz, uz_cyrl, ru)
+    for locale in LOCALES.values()
     for key in (
         "doctors", "diagnostics", "laboratory", "treatment", "operations",
         "patient_results", "clinic_info", "ai_assistant", "back_main",
+        "appointment", "my_appointments", "language",
     )
-}
+} | set(LANGUAGES)
 
 
 @dp.message.outer_middleware()
@@ -78,12 +80,14 @@ dp.include_router(laboratory_router)
 dp.include_router(patient_results_router)
 dp.include_router(clinic_info_router)
 dp.include_router(treatment.router)
+dp.include_router(language_router)
+
+# AI routeri qolgan barcha matnlarni oladi, shuning uchun oxirida turadi.
 dp.include_router(ai_assistant_router)
 
 
 # =====================================
 # START HANDLER
-# HOZIRCHA FAQAT O'ZBEK LOTIN
 # =====================================
 
 @dp.message(CommandStart())
@@ -104,12 +108,12 @@ async def start_handler(message: Message):
     else:
         clinic_name = "Klinika"
 
-    # Barcha bemorlar uchun vaqtincha o'zbek lotin tili.
-    texts = uz.TEXTS
+    language = get_user_language(message)
+    texts = LOCALES[language].TEXTS
 
     clinic_menu = get_main_menu(
         clinic_id,
-        "uz"
+        language
     )
 
     await message.answer(

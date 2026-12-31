@@ -10,9 +10,6 @@ from repositories.clinic_settings_repository import (
 from locales import uz, uz_cyrl, ru
 from services.features import appointments_enabled
 
-# AI yordamchi tugmasi (eski handlerlar bilan moslik uchun)
-AI_BUTTON = "🤖 AI yordamchi"
-
 # =====================================
 # TILLAR
 # =====================================
@@ -27,15 +24,11 @@ LOCALES = {
 
 # =====================================
 # KLINIKA UCHUN DINAMIK MENYU
-# HOZIRCHA FAQAT O'ZBEK LOTIN
 # =====================================
 
 def get_main_menu(clinic_id, language="uz"):
 
-    # Hozircha barcha klinikalar uchun o'zbek lotin.
-    # language parametri eski handlerlar bilan moslik uchun saqlanmoqda.
-    locale = uz
-    texts = locale.TEXTS
+    texts = LOCALES.get(language, uz).TEXTS
 
     settings = get_clinic_menu_settings(clinic_id)
 
@@ -72,14 +65,14 @@ def get_main_menu(clinic_id, language="uz"):
             keyboard.append(row)
             row = []
     # Qabulga yozilish — faqat shu funksiya yoqilgan klinikalar uchun.
-    if appointments_enabled(clinic_id):
+    if appointments_enabled(clinic_id, settings):
         if row:
             keyboard.append(row)
             row = []
 
         keyboard.append([
-            KeyboardButton(text="📅 Qabulga yozilish"),
-            KeyboardButton(text="📋 Mening qabullarim")
+            KeyboardButton(text=texts["appointment"]),
+            KeyboardButton(text=texts["my_appointments"])
         ])
     # AI ikkala ruxsat ham yoqilgan bo'lsa ko'rinadi.
     platform_ai_enabled = get_clinic_ai_status(clinic_id)
@@ -93,7 +86,7 @@ def get_main_menu(clinic_id, language="uz"):
     if row:
         keyboard.append(row)
 
-    # Tilni o'zgartirish tugmasi vaqtincha yashirildi.
+    keyboard.append([KeyboardButton(text=texts["language"])])
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,

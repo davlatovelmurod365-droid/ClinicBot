@@ -22,6 +22,7 @@ from repositories.clinic_settings_repository import (
 )
 
 from repositories.clinic_repository import update_clinic
+from services.features import appointments_enabled
 from security import check_telegram_token
 
 
@@ -88,6 +89,7 @@ def clinic_settings_page(request: Request):
             "bot_success": bot_success,
             "ai_error": ai_error,
             "ai_success": ai_success,
+            "booking_enabled": appointments_enabled(clinic_id),
             "platform_ai_enabled": platform_ai_enabled,
             "clinic_ai_enabled": clinic_ai_enabled,
         }
@@ -199,6 +201,7 @@ def update_clinic_menu(
         )
 
     allowed_buttons = [
+        "appointments",
         "doctors",
         "diagnostics",
         "laboratory",
