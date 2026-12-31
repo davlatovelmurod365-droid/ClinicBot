@@ -35,10 +35,11 @@ os.environ["GEMINI_API_KEY"] = ""
 os.environ["SESSION_HTTPS_ONLY"] = "false"
 
 import database  # noqa: E402
-from auth import hash_password  # noqa: E402
+from auth import pwd_context  # noqa: E402
 
 PASSWORD = "Test-parol-123"
-PASSWORD_HASH = hash_password(PASSWORD)
+# Testlar tez ishlashi uchun bcrypt eng kam aylanish soni bilan ishlatiladi.
+PASSWORD_HASH = pwd_context.using(bcrypt__rounds=4).hash(PASSWORD)
 TABLES = (
     "payments, appointments, patient_results, patients, patient_preferences, "
     "doctors, specialties, diagnostics, laboratory, treatment, operations, "

@@ -89,21 +89,21 @@ def get_clinics_for_platform_admin(request: Request):
 def patients_page(
     request: Request,
     q: str = "",
-    clinic_filter: int = None
+    clinic_filter: str = ""
 ):
     user_clinic_id = get_user_clinic_id(request)
     platform_admin = is_platform_admin(request)
 
     # Platform Admin klinika filtrini tanlashi mumkin
     if platform_admin:
-        if clinic_filter is not None:
-            if clinic_filter <= 0 or get_clinic_by_id(clinic_filter) is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Tanlangan klinika mavjud emas."
-                )
-
-        selected_filter = clinic_filter
+        # "Barcha klinikalar" tanlansa, brauzer bo'sh qiymat yuboradi.
+        try:
+            selected_filter = (
+                validate_selected_clinic(clinic_filter)
+                if clinic_filter else None
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error))
     else:
         # Clinic Admin yuborgan filtrga ishonmaymiz
         selected_filter = None

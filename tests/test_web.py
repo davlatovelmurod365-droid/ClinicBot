@@ -4,6 +4,7 @@ import pytest
 SECTIONS = ["/", "/doctors", "/specialties", "/diagnostics", "/laboratory",
             "/treatment", "/operations", "/patients", "/patient-results"]
 ADD_PAGES = [p + "/add" for p in SECTIONS[1:]]
+SECTIONS.append("/appointments")
 
 
 @pytest.mark.parametrize("user", ["platform", "admin_a"])
@@ -186,3 +187,72 @@ def test_patient_with_results_cannot_move_to_other_clinic(login, db):
     assert client.post(f"/patients/edit/{patient}",
                        data={**form, "clinic_id": "1"}).status_code == 303
     assert db.execute("SELECT full_name, clinic_id FROM patients").fetchone() == ("Yangi ism", 1)
+
+
+def add_appointment(db, clinic_id=1, status="pending", days=1, name="Bemor A"):
+    return db.execute(
+        "INSERT INTO appointments (clinic_id, doctor_id, patient_telegram_id, patient_name, "
+        "appointment_date, appointment_time, consultation_price, status, queue_number) "
+        "SELECT %s, id, 5, %s, CURRENT_DATE + %s::int, '10:00', 1000, %s, 1 FROM doctors "
+        "WHERE clinic_id = %s RETURNING id", (clinic_id, name, days, status, clinic_id)).fetchone()[0]
+
+
+def status_of(db, appointment):
+    return db.execute("SELECT status FROM appointments WHERE id=%s", (appointment,)).fetchone()[0]
+
+
+def test_appointment_status_flow(login, db):
+    client, appointment = login("admin_a"), add_appointment(db)
+    url = f"/appointments/{appointment}/status"
+    # Tasdiqlanmagan qabulni yakunlab bo'lmaydi
+    assert client.post(url, data={"new_status": "completed"}).status_code == 409
+    response = client.post(url, data={"new_status": "confirmed", "status": "pending"})
+    assert response.status_code == 303 and "status=pending" in response.headers["location"]
+    assert status_of(db, appointment) == "confirmed"
+    assert client.post(url, data={"new_status": "completed"}).status_code == 303
+    # Yakunlangan qabul boshqa o'zgarmaydi, noma'lum holat qabul qilinmaydi
+    for status in ("cancelled", "pending", "xato"):
+        assert client.post(url, data={"new_status": status}).status_code == 409
+    assert status_of(db, appointment) == "completed"
+
+
+def test_appointments_are_isolated(login, db):
+    appointment, other = add_appointment(db), login("admin_b")
+    assert "Bemor A" in login("admin_a").get("/appointments").text
+    assert "Bemor A" not in other.get("/appointments?clinic_filter=1&period=all").text
+    response = other.post(f"/appointments/{appointment}/status", data={"new_status": "cancelled"})
+    assert response.status_code == 409 and status_of(db, appointment) == "pending"
+
+
+def test_appointment_filters(login, db):
+    add_appointment(db, name="Ertangi")
+    add_appointment(db, clinic_id=2, days=-3, status="completed", name="Otgan")
+    client = login("platform")
+    for query, expected in (
+        ("", {"Ertangi"}), ("?period=past", {"Otgan"}), ("?period=today", set()),
+        ("?period=all&status=&clinic_filter=", {"Ertangi", "Otgan"}),
+        ("?period=all&status=completed", {"Otgan"}),
+        ("?period=all&clinic_filter=1", {"Ertangi"}),
+        ("?period=x&status=x&clinic_filter=x", {"Ertangi"}),
+    ):
+        page = client.get("/appointments" + query)
+        assert page.status_code == 200
+        assert {n for n in ("Ertangi", "Otgan") if n in page.text} == expected, query
+
+
+def test_cancelled_slot_becomes_free(login, db):
+    from handlers.appointments import get_booked_times
+    from datetime import date, timedelta
+    appointment, day = add_appointment(db), date.today() + timedelta(days=1)
+    doctor = db.execute("SELECT id FROM doctors WHERE clinic_id=1").fetchone()[0]
+    assert get_booked_times(1, doctor, day) == {"10:00"}
+    login("admin_a").post(f"/appointments/{appointment}/status", data={"new_status": "cancelled"})
+    assert get_booked_times(1, doctor, day) == set()
+
+
+def test_patients_all_clinics_filter(login):
+    """"Barcha klinikalar" tanlanganda forma bo'sh qiymat yuboradi."""
+    client = login("platform")
+    assert client.get("/patients?q=&clinic_filter=").status_code == 200
+    assert client.get("/patients?q=&clinic_filter=1").status_code == 200
+    assert client.get("/patients?clinic_filter=999").status_code == 400

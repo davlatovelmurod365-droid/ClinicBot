@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .appointment-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+    .appointment-filters select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .appointment-filters button { margin: 0; }
+    .appointment-table { overflow-x: auto; }
+    .appointment-table td { vertical-align: top; }
+    .appointment-table small { color: #64748b; }
+    .status { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .status-confirmed { background: #dbeafe; color: #1e40af; }
+    .status-completed { background: #dcfce7; color: #166534; }
+    .status-cancelled { background: #f1f5f9; color: #475569; }
+    .appointment-actions { display: flex; gap: 6px; }
+    .appointment-actions form { margin: 0; padding: 0; width: auto; }
+    .appointment-actions button { margin: 0; padding: 8px 12px; border: none; border-radius: 8px; color: white; background: #2563eb; cursor: pointer; white-space: nowrap; }
+    .appointment-actions button.cancel { background: #dc2626; }
+</style>
+
+<h1>📅 Qabullar</h1>
+
+<form method="get" action="/appointments" class="appointment-filters">
+    <select name="period" aria-label="Sana">
+        {% for key, label in periods.items() %}
+        <option value="{{ key }}" {% if filters.period == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="status" aria-label="Holat">
+        <option value="">Barcha holatlar</option>
+        {% for key, label in status_labels.items() %}
+        <option value="{{ key }}" {% if filters.status == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+
+    {% if clinics %}
+    <select name="clinic_filter" aria-label="Klinika">
+        <option value="">Barcha klinikalar</option>
+        {% for clinic in clinics %}
+        <option value="{{ clinic[0] }}" {% if filters.clinic_filter == clinic[0]|string %}selected{% endif %}>{{ clinic[1] }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    <button type="submit">Ko'rsatish</button>
+</form>
+
+<div class="appointment-table">
+<table>
+    <thead>
+        <tr>
+            <th>Sana va vaqt</th>
+            <th>Navbat</th>
+            {% if clinics %}<th>Klinika</th>{% endif %}
+            <th>Bemor</th>
+            <th>Shifokor</th>
+            <th>Narxi</th>
+            <th>Holati</th>
+            <th>Amallar</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in appointments %}
+        <tr>
+            <td>{{ item.date.strftime("%d.%m.%Y") }}<br><strong>{{ item.time.strftime("%H:%M") }}</strong></td>
+            <td>{{ item.queue_number or "" }}</td>
+            {% if clinics %}<td>{{ item.clinic_name }}</td>{% endif %}
+            <td>{{ item.patient_name }}<br><small>{{ item.patient_phone or "" }}</small></td>
+            <td>{{ item.doctor_name }}<br><small>{{ item.specialty }}</small></td>
+            <td>
+                {{ "{:,.0f}".format(item.price).replace(",", " ") }} so'm<br>
+                <small>
+                    {% if item.payment_status != "paid" %}To'lanmagan
+                    {% elif item.payment_method == "demo" %}Demo to'lov (pul olinmagan)
+                    {% else %}To'langan{% endif %}
+                </small>
+            </td>
+            <td><span class="status status-{{ item.status }}">{{ status_labels.get(item.status, item.status) }}</span></td>
+            <td>
+                <div class="appointment-actions">
+                {% for target in transitions.get(item.status, ()) %}
+                    <form action="/appointments/{{ item.id }}/status" method="post"
+                          {% if target == "cancelled" %}onsubmit="return confirm('Qabulni bekor qilasizmi? Buni ortga qaytarib bo‘lmaydi.');"{% endif %}>
+                        <input type="hidden" name="new_status" value="{{ target }}">
+                        {% for key, value in filters.items() %}
+                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                        {% endfor %}
+                        <button type="submit" {% if target == "cancelled" %}class="cancel"{% endif %}>
+                            {{ {"confirmed": "Tasdiqlash", "completed": "Yakunlash", "cancelled": "Bekor qilish"}[target] }}
+                        </button>
+                    </form>
+                {% endfor %}
+                </div>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="{{ 8 if clinics else 7 }}" style="text-align:center; padding:30px;">
+                Tanlangan filtr bo'yicha qabullar yo'q.
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% endblock %}

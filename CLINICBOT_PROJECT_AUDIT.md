@@ -24,7 +24,7 @@ Loyiha ikkita alohida dasturdan iborat, ikkalasi bitta PostgreSQL bazasi bilan i
 | Fayl yoki papka | Vazifasi | Holati |
 |---|---|---|
 | `main.py` | Botlarni ishga tushirish, `/start` | Ishlatiladi |
-| `web_app.py` | Admin panel, himoya qatlamlari, 13 ta router | Ishlatiladi |
+| `web_app.py` | Admin panel, himoya qatlamlari, 14 ta router | Ishlatiladi |
 | `config.py`, `database.py`, `security.py`, `auth.py` | Sozlama, baza, token shifrlash, login | Ishlatiladi |
 | `login_guard.py` | Parol taxmin qilishdan himoya | Yangi |
 | `keyboards.py` | Klinikaga mos asosiy menyu | Ishlatiladi |
@@ -84,7 +84,9 @@ Hozirgi yozuvlar soni:
 | Dinamik menyu | DONE | |
 | Bot bo'limlari va natijalar | DONE | soxta Telegram bilan |
 | Haqiqiy Telegram bilan ishlash | NEEDS TESTING | tokenlar ochiladi, lekin Telegram'da sinalmadi |
-| Qabulga yozilish (bot) | PARTIALLY DONE | faqat 1-klinikada; panelda qabullar sahifasi yo'q |
+| Qabulga yozilish (bot) | PARTIALLY DONE | faqat 1-klinikada yoqilgan |
+| Qabullar sahifasi (panel) | DONE | ko'rish, filtr, tasdiqlash, yakunlash, bekor qilish; izolyatsiya sinaldi |
+| Qabul holati o'zgarganda bemorga xabar | NOT DONE | bemor yangi holatni "Mening qabullarim" bo'limida ko'radi |
 | Til o'zgartirish | PARTIALLY DONE | til bazaga saqlanadi, lekin router ulanmagan va tugma yashirilgan |
 | Demo to'lov | PARTIALLY DONE | pul yechilmaydi, bemorga demo ekani yoziladi |
 | Haqiqiy to'lov | BLOCKED | provayder (Click, Payme va h.k.) va kalitlari kerak |
@@ -123,6 +125,7 @@ Hozirgi yozuvlar soni:
 | 12 | Natijasi bor bemorni boshqa klinikaga ko'chirish ma'lumotni aralashtirardi | Bunday ko'chirish taqiqlandi | `repositories/patients_repository.py` |
 | 13 | Noto'g'ri sana yoki bog'langan yozuvni o'chirish "500" xato berardi | Tushunarli xato sahifasi chiqadi | `web_app.py`, `templates/error.html` |
 | 14 | `cryptography` `requirements.txt` da yo'q edi, `pyproject.toml` Python 3.15 talab qilardi | Qo'shildi; talab 3.12 va undan yuqori | `requirements.txt`, `pyproject.toml` |
+| 15 | Platform Admin bemorlar sahifasida "Barcha klinikalar" bilan qidirsa, xato chiqardi | Bo'sh filtr qiymati qabul qilinadi | `routers/patients.py` |
 
 ### 6.2. Ochiq qolgan, Elmurodning qarori kerak
 
@@ -159,7 +162,7 @@ Hozirgi yozuvlar soni:
 | 3 | Botdagi xatolar | DONE |
 | 4 | Panel xatolari, ruxsatlar, izolyatsiya | DONE |
 | 5 | Asosiy xavfsizlik | DONE |
-| 6 | Panelda qabullar sahifasi: ko'rish, tasdiqlash, bekor qilish | PENDING |
+| 6 | Panelda qabullar sahifasi: ko'rish, tasdiqlash, bekor qilish | DONE |
 | 7 | Qabulga yozilishni har bir klinika uchun paneldan yoqish; sanani tugma bilan tanlash | PENDING |
 | 8 | Uch tilni to'liq yoqish: qabul, natijalar va klinika haqida bo'limlarini tarjima qilish | PENDING |
 | 9 | Barcha klinikalarda mutaxassisliklarni bazadan olish (hozir 1 va 2 da kod ichida yozilgan) | PENDING |
@@ -174,7 +177,7 @@ Hozirgi yozuvlar soni:
 
 | Bosqich | Natija |
 |---|---|
-| Tuzatishdan keyin | 54 ta testning hammasi o'tdi |
+| Tuzatishdan keyin | 60 ta testning hammasi o'tdi |
 | Haqiqiy server, test bazasi bilan | login, forma, 404 sahifasi va begona saytdan himoya ishladi |
 | Haqiqiy baza, faqat o'qish | AI konteksti 3 klinikada, 49 ta ish jadvali va 3 ta token o'qildi |
 
@@ -185,4 +188,4 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-**Sinalmagan:** haqiqiy Telegram, Gemini, brauzerdagi ko'rinish, ko'p foydalanuvchi bir vaqtda ishlagandagi tezlik.
+**Sinalmagan:** haqiqiy Telegram, Gemini, telefondagi ko'rinish (brauzerda faqat qabullar va shifokor qo'shish sahifalari ko'rildi), ko'p foydalanuvchi bir vaqtda ishlagandagi tezlik.

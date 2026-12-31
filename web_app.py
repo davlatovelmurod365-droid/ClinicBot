@@ -26,6 +26,7 @@ from routers.treatment import router as treatment_router
 from routers.operations import router as operations_router
 from routers.patients import router as patients_router
 from routers.patient_results import router as patient_results_router
+from routers.appointments import router as appointments_router
 from routers.admins import router as admins_router
 from routers.clinic_settings import router as clinic_settings_router
 
@@ -244,5 +245,6 @@ app.include_router(treatment_router)
 app.include_router(operations_router)
 app.include_router(patients_router)
 app.include_router(patient_results_router)
+app.include_router(appointments_router)
 app.include_router(admins_router)
 app.include_router(clinic_settings_router)

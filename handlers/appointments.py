@@ -13,7 +13,7 @@ from repositories.doctor_repository import (
     get_doctors_by_clinic,
     get_doctors_by_specialty,
 )
-from repositories.appointment_repository import create_appointment
+from repositories.appointment_repository import STATUS_LABELS, create_appointment
 from repositories.payment_repository import complete_demo_payment
 from services.features import appointments_enabled
 
@@ -181,7 +181,7 @@ def get_patient_appointments(clinic_id, patient_telegram_id):
         JOIN doctors AS d ON d.id = a.doctor_id
         WHERE a.clinic_id = %s
           AND a.patient_telegram_id = %s
-          AND a.status <> 'cancelled'
+          AND a.status IN ('pending', 'confirmed')
           AND a.appointment_date >= CURRENT_DATE
         ORDER BY a.appointment_date, a.appointment_time
     """
@@ -199,7 +199,7 @@ def cancel_patient_appointment(clinic_id, appointment_id, patient_telegram_id):
         WHERE id = %s
           AND clinic_id = %s
           AND patient_telegram_id = %s
-          AND status <> 'cancelled'
+          AND status IN ('pending', 'confirmed')
         RETURNING id, queue_number
     """
 
@@ -754,8 +754,8 @@ async def show_my_appointments(message: Message, state: FSMContext):
             f"Shifokor: {doctor_name}\n"
             f"Sana: {date_text}\n"
             f"Vaqt: {time_text}\n"
-            f"Holati: {status}\n"
-            f"To'lov: {payment_status}\n\n"
+            f"Holati: {STATUS_LABELS.get(status, status)}\n"
+            f"To'lov: {'to‘langan' if payment_status == 'paid' else 'to‘lanmagan'}\n\n"
         )
 
         # To'lanmagan qabul uchun demo to'lov tugmasi.

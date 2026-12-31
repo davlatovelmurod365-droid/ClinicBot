@@ -203,3 +203,13 @@ def test_clinic4_shows_doctors_with_unlisted_specialty(chat, db):
     bot.send("👨‍⚕️ Shifokorlar")
     assert {"Xirurg", "Androlog"} <= set(bot.buttons())
     assert "Shifokor D" in bot.send("Androlog")
+
+
+def test_patient_sees_confirmed_status(chat, db):
+    bot = chat(1)
+    book(bot)
+    assert "Tasdiq kutilmoqda" in bot.send("📋 Mening qabullarim")
+    db.execute("UPDATE appointments SET status='confirmed'")
+    assert "Tasdiqlangan" in bot.send("📋 Mening qabullarim")
+    db.execute("UPDATE appointments SET status='completed'")
+    assert "mavjud emas" in bot.send("📋 Mening qabullarim")
