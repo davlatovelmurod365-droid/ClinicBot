@@ -15,7 +15,7 @@
         <thead>
             <tr>
                 {% for column in columns %}
-                <th>{{ column }}</th>
+                <th>{{ column|column_label }}</th>
                 {% endfor %}
 
                 <th>🤖 AI yordamchi</th>
@@ -28,7 +28,7 @@
             <tr>
 
                 {% for value in row %}
-                <td>{{ value if value is not none else "" }}</td>
+                <td>{{ value|cell }}</td>
                 {% endfor %}
 
                 <!-- AI holati va boshqaruvi -->

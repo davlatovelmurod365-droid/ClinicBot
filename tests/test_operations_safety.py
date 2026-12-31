@@ -116,3 +116,62 @@ def test_demo_database(db, monkeypatch):
                (hash_token("klinika"),))
     assert demo.is_clinic_token("klinika", database.DB_NAME)
     assert not demo.is_clinic_token("yangi", database.DB_NAME)
+
+
+def test_payment_rules(db):
+    from datetime import date, time
+    from decimal import Decimal
+    from repositories.appointment_repository import create_appointment
+    from repositories.payment_repository import PaymentError, confirm_payment, start_payment
+    from services.payments import pay
+
+    def refused(code, function, *args):
+        with pytest.raises(PaymentError) as error:
+            function(*args)
+        assert error.value.code == code
+
+    doctor = db.execute("SELECT id FROM doctors WHERE clinic_id=1").fetchone()[0]
+    first, second = (create_appointment(1, doctor, 5, "Ali", "1", date.today(), time(hour), 1000)[0]
+                     for hour in (10, 11))
+    refused("not_found", start_payment, first, 6, 1, "demo")        # boshqa bemor
+    refused("not_found", start_payment, first, 5, 2, "demo")        # boshqa klinika
+    refused("unavailable", pay, "demo", first, 5, 2)
+    refused("unavailable", pay, "click", first, 5, 1)               # ulanmagan provayder
+
+    payment = start_payment(first, 5, 1, "click")
+    status = "SELECT payment_status FROM appointments WHERE id=%s"
+    assert db.execute(status, (first,)).fetchone()[0] == "unpaid"   # boshlash to'lov emas
+    number, price = payment["payment_id"], Decimal(1000)
+    refused("wrong_amount", confirm_payment, number, "click", Decimal(1), "T1")
+    refused("wrong_method", confirm_payment, number, "payme", price, "T1")
+    refused("no_transaction", confirm_payment, number, "click", price, "")
+    assert confirm_payment(number, "click", price, "T1") is True
+    assert confirm_payment(number, "click", price, "T1") is False   # takroriy xabar
+    refused("already_paid", confirm_payment, number, "click", price, "T2")
+    assert db.execute(status, (first,)).fetchone()[0] == "paid"
+    assert start_payment(first, 5, 1, "click")["already_paid"]
+
+    number = start_payment(second, 5, 1, "click")["payment_id"]
+    db.execute("UPDATE appointments SET status='cancelled' WHERE id=%s", (second,))
+    refused("cancelled", confirm_payment, number, "click", price, "T3")
+
+
+def test_dashboard_counts_own_clinic(login, db):
+    from datetime import date
+    from repositories.dashboard_repository import get_dashboard_stats
+    db.execute("INSERT INTO patients (clinic_id, full_name) VALUES (1, 'a'), (2, 'b'), (2, 'c')")
+    assert get_dashboard_stats(date.today(), 1)["patients"] == 1
+    assert get_dashboard_stats(date.today())["patients"] == 3
+    assert "Ulangan botlar" in login("platform").get("/").text
+    page = login("admin_a").get("/")
+    assert page.status_code == 200 and "Ulangan botlar" not in page.text
+
+
+def test_unreadable_schedule_is_rejected(login, db):
+    client = login("admin_a")
+    form = {"full_name": "X", "specialty": "X", "experience": 1, "phone": "1",
+            "working_days": "har kuni", "working_hours": "09:00-10:00", "consultation_price": 1}
+    assert "Ish kunlari" in client.post("/doctors/add", data=form).text
+    form.update(working_days="Dushanba – Juma", working_hours="ertalab")
+    assert "Ish vaqti" in client.post("/doctors/add", data=form).text
+    assert db.execute("SELECT count(*) FROM doctors WHERE clinic_id=1").fetchone()[0] == 1

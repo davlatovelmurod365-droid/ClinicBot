@@ -3,6 +3,7 @@ from starlette.requests import Request
 from fastapi.responses import RedirectResponse
 
 from web_templates import templates
+from services.schedule import schedule_error
 from routers.common import get_clinics_for_select, resolve_clinic_id
 
 from repositories.doctor_repository import (
@@ -36,6 +37,14 @@ def get_user_clinic_id(request: Request):
         status_code=403,
         detail="Ruxsat yo'q"
     )
+
+
+def check_schedule(working_days, working_hours):
+    """Noto'g'ri jadval saqlansa, bemorlar bu shifokorga yozila olmaydi."""
+    error = schedule_error(working_days, working_hours)
+
+    if error:
+        raise HTTPException(status_code=400, detail=error)
 
 
 # =========================
@@ -88,6 +97,7 @@ def add_doctor(
     clinic_id: int | None = Form(None),
 ):
     clinic_id = resolve_clinic_id(get_user_clinic_id(request), clinic_id)
+    check_schedule(working_days, working_hours)
 
     create_doctor(
         clinic_id=clinic_id,
@@ -161,6 +171,8 @@ def edit_doctor(
             status_code=404,
             detail="Shifokor topilmadi yoki sizda ruxsat yo'q"
         )
+
+    check_schedule(working_days, working_hours)
 
     update_doctor(
         doctor_id=doctor_id,

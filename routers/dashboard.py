@@ -1,15 +1,13 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
 from starlette.requests import Request
 
 from web_templates import templates
 
-from repositories.clinic_repository import (
-    get_all_clinics,
-    get_clinic_by_id,
-)
-from repositories.specialty_repository import get_all_specialties
-from repositories.doctor_repository import get_all_doctors
+from repositories.clinic_repository import get_clinic_by_id
+from repositories.dashboard_repository import get_dashboard_stats
 
 
 router = APIRouter()
@@ -28,13 +26,7 @@ def home(request: Request):
 
     if role == "platform_admin":
 
-        _, clinics = get_all_clinics()
-        _, specialties = get_all_specialties()
-        _, doctors = get_all_doctors()
-
-        clinics_count = len(clinics)
-        specialties_count = len(specialties)
-        doctors_count = len(doctors)
+        clinic_id = None
 
     # =========================
     # CLINIC ADMIN
@@ -65,14 +57,6 @@ def home(request: Request):
                 detail="Sizga biriktirilgan klinika mavjud emas."
             )
 
-        # Faqat o'z klinikasining ma'lumotlari
-        _, specialties = get_all_specialties(clinic_id)
-        _, doctors = get_all_doctors(clinic_id)
-
-        clinics_count = 1
-        specialties_count = len(specialties)
-        doctors_count = len(doctors)
-
     # =========================
     # NOTO'G'RI ROLE
     # =========================
@@ -91,8 +75,9 @@ def home(request: Request):
         request=request,
         name="home.html",
         context={
-            "clinics_count": clinics_count,
-            "specialties_count": specialties_count,
-            "doctors_count": doctors_count,
+            "is_platform": clinic_id is None,
+            "stats": get_dashboard_stats(
+                datetime.now(ZoneInfo("Asia/Tashkent")).date(), clinic_id
+            ),
         }
     )

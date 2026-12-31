@@ -230,6 +230,32 @@
     </section>
 
 
+    <!-- STATISTIKA -->
+    <section class="dashboard-stats">
+        {% set cards = [
+            ("📅", "Bugungi qabullar", stats.today, "/appointments?period=today"),
+            ("⏳", "Tasdiq kutmoqda", stats.pending, "/appointments?status=pending"),
+            ("👥", "Bemorlar", stats.patients, "/patients"),
+            ("👨‍⚕️", "Shifokorlar", stats.doctors, "/doctors"),
+        ] %}
+        {% if is_platform %}
+        {% set cards = cards + [
+            ("🏥", "Klinikalar", stats.clinics, "/clinics"),
+            ("🤖", "Ulangan botlar", stats.bots, "/clinics"),
+        ] %}
+        {% endif %}
+        {% for icon, label, number, link in cards %}
+        <a href="{{ link }}" class="dashboard-stat-card">
+            <span class="stat-icon">{{ icon }}</span>
+            <span class="stat-info">
+                <span class="stat-title">{{ label }}</span>
+                <strong class="stat-number">{{ number }}</strong>
+            </span>
+        </a>
+        {% endfor %}
+    </section>
+
+
     <!-- ASOSIY BO'LIMLAR -->
     <section>
 

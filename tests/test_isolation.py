@@ -72,7 +72,7 @@ def test_panel_pages_hide_other_clinic(login, db, foreign):
 def test_panel_cannot_open_change_or_delete_other_clinic(login, db, foreign):
     client = login("admin_a")
     form = {"full_name": "X", "name": "X", "specialty": "X", "experience": 1, "phone": "1",
-            "working_days": "X", "working_hours": "X", "consultation_price": 1, "category": "X",
+            "working_days": "Juma", "working_hours": "09:00-10:00", "consultation_price": 1, "category": "X",
             "price": 1, "description": "X", "duration": "X", "preparation": "X",
             "clinic_id": 1, "patient_id": foreign["patients"],
             "test_name": "X", "result_text": "X"}
@@ -94,7 +94,7 @@ def test_new_rows_stay_in_own_clinic(login, db):
     """Clinic Admin formada boshqa klinika raqamini yuborsa ham, yozuv o'zinikida qoladi."""
     client = login("admin_a")
     form = {"full_name": "YANGI", "name": "YANGI", "specialty": "X", "experience": 1, "phone": "1",
-            "working_days": "X", "working_hours": "X", "consultation_price": 1, "category": "X",
+            "working_days": "Juma", "working_hours": "09:00-10:00", "consultation_price": 1, "category": "X",
             "price": 1, "description": "X", "duration": "X", "preparation": "X", "clinic_id": 2}
     for table in ("doctors", "specialties", "patients", *SERVICES):
         assert client.post(f"/{table}/add", data=form).status_code == 303, table

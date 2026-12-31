@@ -15,9 +15,10 @@ from repositories.doctor_repository import (
 )
 from keyboards import get_main_menu
 from repositories.appointment_repository import create_appointment
-from repositories.payment_repository import complete_demo_payment
 from services.message_utils import split_message
 from services.features import appointments_enabled, demo_payment_enabled
+from services.payments import PaymentError, pay
+from services.schedule import generate_time_slots, get_working_weekdays
 from services.translation_service import (
     format_date,
     format_money,
@@ -32,8 +33,6 @@ from services.translation_service import (
 logger = logging.getLogger(__name__)
 
 router = Router()
-
-TIME_SLOT_MINUTES = 30
 
 # Bemorga shuncha kun oldinga, eng ko'pi shuncha bo'sh kun tugmasi chiqadi.
 BOOKING_DAYS_AHEAD = 30
@@ -102,59 +101,6 @@ def make_after_booking_keyboard(appointment_id, language):
         [KeyboardButton(text=get_text(language, "my_appointments"))],
         [KeyboardButton(text=get_text(language, "back_main"))],
     ])
-
-
-def get_working_weekdays(working_days):
-    day_numbers = {
-        "dushanba": 0,
-        "seshanba": 1,
-        "chorshanba": 2,
-        "payshanba": 3,
-        "juma": 4,
-        "shanba": 5,
-        "yakshanba": 6,
-    }
-
-    # "Dushanba – Juma", "Dushanba-Juma" va "Dushanba, Chorshanba"
-    # ko'rinishlari qo'llab-quvvatlanadi.
-    weekdays = set()
-
-    for part in (working_days or "").lower().split(","):
-        days = [
-            day_numbers.get(day.strip())
-            for day in re.split("[-–—]", part)
-        ]
-
-        if None in days or len(days) > 2 or days[0] > days[-1]:
-            return set()
-
-        weekdays.update(range(days[0], days[-1] + 1))
-
-    return weekdays
-
-
-def generate_time_slots(working_hours):
-    # "09:00 – 16:00", "09:00-16:00" va "09:00 16:00" qabul qilinadi.
-    times = re.findall(r"\d{1,2}:\d{2}", working_hours or "")
-
-    if len(times) != 2:
-        return []
-
-    try:
-        start = datetime.strptime(times[0], "%H:%M").time()
-        end = datetime.strptime(times[1], "%H:%M").time()
-    except ValueError:
-        return []
-
-    current = datetime.combine(date.today(), start)
-    finish = datetime.combine(date.today(), end)
-    slots = []
-
-    while current + timedelta(minutes=TIME_SLOT_MINUTES) <= finish:
-        slots.append(current.strftime("%H:%M"))
-        current += timedelta(minutes=TIME_SLOT_MINUTES)
-
-    return slots
 
 
 def get_free_slots(clinic_id, doctor_id, working_days, working_hours,
@@ -733,24 +679,19 @@ async def process_demo_payment(message: Message, state: FSMContext):
         return
 
     try:
-        result = complete_demo_payment(
-            appointment_id=appointment_id,
-            patient_telegram_id=message.from_user.id,
-            clinic_id=clinic_id,
-        )
+        result = pay("demo", appointment_id, message.from_user.id, clinic_id)
+    except PaymentError:
+        await leave_booking(message, state, "demo_payment_failed")
+        return
     except Exception:
         logger.exception("Demo to'lovda xato")
         await leave_booking(message, state, "demo_payment_error")
         return
 
-    if not result.get("success"):
-        await leave_booking(message, state, "demo_payment_failed")
-        return
-
     await state.clear()
 
     title = (
-        "demo_payment_again" if result.get("already_paid")
+        "demo_payment_again" if result["already_paid"]
         else "demo_payment_done"
     )
 

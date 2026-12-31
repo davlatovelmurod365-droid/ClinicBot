@@ -183,9 +183,9 @@ Bazadagi 4 ta natija (ID 2, 3, 4, 6) o'zgartirilmadi. Ularni endi hech bir klini
 | 7 | Qabulga yozilishni har bir klinika uchun paneldan yoqish; sanani tugma bilan tanlash | DONE |
 | 8 | Uch tilni to'liq yoqish: qabul, natijalar va klinika haqida bo'limlarini tarjima qilish | DONE |
 | 9 | Barcha klinikalarda mutaxassisliklarni bazadan olish | DONE |
-| 10 | To'lov uchun umumiy tuzilma; provayder tanlangach ulash | PENDING, ulash BLOCKED |
+| 10 | To'lov uchun umumiy tuzilma (`services/payments.py`, `repositories/payment_repository.py`) | DONE; Click yoki Payme'ni ulash BLOCKED (provayder va kalitlar kerak) |
 | 11 | Baza migrationlari, indexlar, cheklovlar | PENDING |
-| 12 | Panel dizayni, mobil ko'rinish, statistika | PENDING |
+| 12 | Panel dizayni, telefon ko'rinishi, dashboard raqamlari, ish jadvalini tekshirish | DONE; haqiqiy telefonda NEEDS TESTING |
 | 13 | Backup, logging, harakatlar jurnali | DONE, kunlik backup jadvali PENDING |
 | 14 | Server uchun konfiguratsiya va hujjat | PENDING |
 | 15 | AI: xarajat limiti, ko'p tillilik, hisobotlar | PENDING |
@@ -194,7 +194,7 @@ Bazadagi 4 ta natija (ID 2, 3, 4, 6) o'zgartirilmadi. Ularni endi hech bir klini
 
 | Bosqich | Natija |
 |---|---|
-| Oxirgi holat | 93 ta testning hammasi o'tdi |
+| Oxirgi holat | 96 ta testning hammasi o'tdi |
 | Haqiqiy server, test bazasi bilan | login, forma, 404 sahifasi va begona saytdan himoya ishladi |
 | Haqiqiy baza, faqat o'qish | AI konteksti 3 klinikada, 49 ta ish jadvali va 3 ta token o'qildi |
 

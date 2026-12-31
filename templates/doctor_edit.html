@@ -24,11 +24,11 @@
                value="{{ doctor[5] }}" required>
 
         <label>Ish kunlari</label>
-        <input type="text" name="working_days"
+        <input type="text" name="working_days" list="days"
                value="{{ doctor[6] }}" required>
 
         <label>Ish vaqti</label>
-        <input type="text" name="working_hours"
+        <input type="text" name="working_hours" pattern="\D*\d{1,2}:\d{2}\D+\d{1,2}:\d{2}\D*" title="Namuna: 09:00 – 17:00"
                value="{{ doctor[7] }}" required>
 
         <label>Qabul narxi (so'm)</label>
@@ -39,6 +39,13 @@
 
         <a href="/doctors">Bekor qilish</a>
 
+        <datalist id="days">
+            <option value="Dushanba – Juma"></option>
+            <option value="Dushanba – Shanba"></option>
+            <option value="Dushanba – Yakshanba"></option>
+            <option value="Dushanba, Chorshanba, Juma"></option>
+            <option value="Seshanba, Payshanba, Shanba"></option>
+        </datalist>
     </form>
 </div>
 

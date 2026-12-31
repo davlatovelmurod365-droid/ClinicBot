@@ -160,14 +160,14 @@ def test_contact_and_non_text_during_booking(chat, db):
     ("Dushanba – Shanba", 6), ("Dushanba-Juma", 5), ("Dushanba—Yakshanba", 7),
     ("noma'lum", 0), (None, 0)])
 def test_working_days(days, expected):
-    from handlers.appointments import get_working_weekdays
+    from services.schedule import get_working_weekdays
     assert len(get_working_weekdays(days)) == expected
 
 
 @pytest.mark.parametrize("hours,expected", [
     ("09:00 – 16:00", 14), ("09:00-15:00", 12), ("09:00 16:00", 14), ("xato", 0), (None, 0)])
 def test_working_hours(hours, expected):
-    from handlers.appointments import generate_time_slots
+    from services.schedule import generate_time_slots
     assert len(generate_time_slots(hours)) == expected
 
 

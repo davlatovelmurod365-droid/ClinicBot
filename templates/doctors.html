@@ -3,6 +3,10 @@
 
 {% block content %}
 
+{# Klinika admini uchun ortiqcha ustunlar ko'rsatilmaydi #}
+{% set hidden = ["created_at"] if request.session.get("role") == "platform_admin"
+   else ["created_at", "clinic_id", "clinic_name"] %}
+
 <h1>👨‍⚕️ Shifokorlar</h1>
 
 <a href="/doctors/add" class="btn">
@@ -13,7 +17,7 @@
     <thead>
         <tr>
             {% for column in columns %}
-                <th>{{ column }}</th>
+                {% if column not in hidden %}<th>{{ column|column_label }}</th>{% endif %}
             {% endfor %}
             <th>Amallar</th>
         </tr>
@@ -23,7 +27,7 @@
         {% for row in rows %}
         <tr>
             {% for value in row %}
-                <td>{{ value }}</td>
+                {% if columns[loop.index0] not in hidden %}<td>{{ value|cell }}</td>{% endif %}
             {% endfor %}
 
             <td>

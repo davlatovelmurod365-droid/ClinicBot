@@ -396,6 +396,9 @@
         }
 
     </style>
+
+    <!-- Barcha sahifalar uchun umumiy ko'rinish (yuqoridagilardan keyin yuklanadi) -->
+    <link rel="stylesheet" href="/static/panel.css?v=2">
 </head>
 
 
@@ -418,6 +421,10 @@
         <div class="logo">
             🏥 ClinicBot
         </div>
+
+        <!-- TELEFONDA MENYUNI OCHISH TUGMASI -->
+        <input type="checkbox" id="menu-toggle" class="menu-toggle">
+        <label for="menu-toggle" class="menu-button">☰ Menyu</label>
 
 
         <!-- NAVIGATSIYA MENYUSI -->
@@ -732,7 +739,16 @@
 
             <h2>
 
-                {{ title or "Dashboard" }}
+                {% set page_titles = {
+                    "clinics": "Klinikalar", "doctors": "Shifokorlar",
+                    "appointments": "Qabullar", "specialties": "Mutaxassisliklar",
+                    "clinic-settings": "Klinika sozlamalari",
+                    "diagnostics": "Diagnostika", "laboratory": "Laboratoriya",
+                    "treatment": "Muolajalar", "operations": "Operatsiyalar",
+                    "patients": "Bemorlar", "patient-results": "Tahlil natijalari",
+                    "admins": "Adminlar",
+                } %}
+                {{ title or page_titles.get(request.url.path.split("/")[1], "Dashboard") }}
 
             </h2>
 
@@ -785,6 +801,16 @@
 
 </div>
 
+
+<script>
+    // Keng jadvallar faqat o'z ichida yon tomonga surilishi uchun o'raladi
+    document.querySelectorAll(".content table").forEach(function (table) {
+        const box = document.createElement("div");
+        box.className = "table-scroll";
+        table.before(box);
+        box.append(table);
+    });
+</script>
 
 </body>
 </html>
