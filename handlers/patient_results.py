@@ -8,6 +8,7 @@ from aiogram.types import (
 
 from database import fetch_all, fetch_one, execute_query
 from keyboards import get_main_menu
+from services.message_utils import split_message
 
 
 router = Router()
@@ -254,8 +255,10 @@ async def receive_contact(message: Message):
 
     clinic_menu = get_main_menu(clinic_id)
 
-    # Boshqa odamning kontaktini qabul qilmaslik
-    if contact.user_id and contact.user_id != telegram_id:
+    # Faqat foydalanuvchining o'z kontakti qabul qilinadi.
+    # user_id bo'lmagan kontakt ham rad etiladi: uni telefon kitobidan
+    # birovning raqami bilan yuborish mumkin.
+    if contact.user_id != telegram_id:
 
         await message.answer(
             "⚠️ Iltimos, o'zingizning telefon raqamingizni yuboring.",
@@ -408,12 +411,15 @@ async def show_selected_test(message: Message):
             if result_date else "Ko'rsatilmagan"
         )
 
-        await message.answer(
+        result_message = (
             f"🧪 {test_name}\n\n"
             f"📅 Sana: {date_text}\n\n"
             f"📋 Natija:\n{result_text}\n\n"
             f"👨‍⚕️ Shifokor: {doctor_name or 'Ko‘rsatilmagan'}"
         )
+
+        for part in split_message(result_message):
+            await message.answer(part)
 
 
 # =====================================
@@ -471,7 +477,8 @@ async def results_history(message: Message):
             f"👨‍⚕️ {doctor_name or 'Ko‘rsatilmagan'}\n\n"
         )
 
-    await message.answer(history_text)
+    for part in split_message(history_text):
+        await message.answer(part)
 
 
 # =====================================

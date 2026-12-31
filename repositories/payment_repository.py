@@ -4,12 +4,9 @@ import uuid
 from database import get_connection
 
 
-CLINIC_ID = 1
-
-
-def complete_demo_payment(appointment_id, patient_telegram_id):
+def complete_demo_payment(appointment_id, patient_telegram_id, clinic_id):
     """
-    Compass klinikasi uchun demo to'lov.
+    Demo to'lov.
 
     Haqiqiy pul yechilmaydi.
     To'lov summasi appointments jadvalidan olinadi.
@@ -35,7 +32,7 @@ def complete_demo_payment(appointment_id, patient_telegram_id):
                   AND patient_telegram_id = %s
                 FOR UPDATE
                 """,
-                (appointment_id, CLINIC_ID, patient_telegram_id),
+                (appointment_id, clinic_id, patient_telegram_id),
             )
 
             appointment = cursor.fetchone()
@@ -130,7 +127,7 @@ def complete_demo_payment(appointment_id, patient_telegram_id):
                 WHERE id = %s
                   AND clinic_id = %s
                 """,
-                (saved_appointment_id, CLINIC_ID),
+                (saved_appointment_id, clinic_id),
             )
 
             connection.commit()

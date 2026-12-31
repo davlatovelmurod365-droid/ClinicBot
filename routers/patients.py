@@ -279,15 +279,18 @@ def patients_edit(
         selected_clinic_id = user_clinic_id
         scope_clinic_id = user_clinic_id
 
-    update_patient(
-        patient_id=patient_id,
-        clinic_id=selected_clinic_id,
-        full_name=full_name.strip(),
-        phone=phone.strip() if phone else None,
-        telegram_id=telegram_id,
-        birth_date=birth_date or None,
-        scope_clinic_id=scope_clinic_id,
-    )
+    try:
+        update_patient(
+            patient_id=patient_id,
+            clinic_id=selected_clinic_id,
+            full_name=full_name.strip(),
+            phone=phone.strip() if phone else None,
+            telegram_id=telegram_id,
+            birth_date=birth_date or None,
+            scope_clinic_id=scope_clinic_id,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
 
     return RedirectResponse(
         url="/patients",

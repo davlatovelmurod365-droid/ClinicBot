@@ -3,7 +3,10 @@ from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 
 from keyboards import get_main_menu
 
-from repositories.doctor_repository import get_doctors_by_specialty
+from repositories.doctor_repository import (
+    get_doctors_by_clinic,
+    get_doctors_by_specialty,
+)
 from repositories.specialty_repository import get_specialties_by_clinic
 
 from services.translation_service import (
@@ -22,9 +25,26 @@ PRIMUS_CLINIC_ID = 4
 
 
 def get_primus_specialties():
-    """Faqat Primus klinikasining mutaxassisliklarini bazadan oladi."""
+    """
+    Faqat Primus klinikasining mutaxassisliklarini bazadan oladi.
+
+    Shifokorga yozilgan, lekin mutaxassisliklar ro'yxatiga kiritilmagan
+    yo'nalishlar ham qo'shiladi, aks holda shifokor botda ko'rinmay qoladi.
+    """
     columns, rows = get_specialties_by_clinic(PRIMUS_CLINIC_ID)
-    return [dict(zip(columns, row)) for row in rows]
+    result = [dict(zip(columns, row)) for row in rows]
+    names = {item["name"] for item in result}
+
+    columns, rows = get_doctors_by_clinic(PRIMUS_CLINIC_ID)
+
+    for row in rows:
+        name = dict(zip(columns, row))["specialty"]
+
+        if name not in names:
+            names.add(name)
+            result.append({"name": name})
+
+    return result
 
 
 def get_primus_doctors_menu(language):

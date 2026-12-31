@@ -1,6 +1,10 @@
+import logging
+
 from database import fetch_one, get_connection
 from security import encrypt_token, hash_token, decrypt_token
 from psycopg.types.json import Jsonb
+
+logger = logging.getLogger(__name__)
 
 # =========================
 # BARCHA FAOL KLINIKA BOTLARINI OLISH
@@ -31,9 +35,18 @@ def get_active_clinic_bots():
                 encrypted_token = row[1]
                 bot_username = row[2]
 
+                # Bitta klinika tokeni ochilmasa, qolgan botlar ishlayveradi.
+                try:
+                    token = decrypt_token(encrypted_token)
+                except Exception:
+                    logger.error(
+                        "Bot tokenini ochib bo'lmadi. Clinic ID: %s", clinic_id
+                    )
+                    continue
+
                 bots.append({
                     "clinic_id": clinic_id,
-                    "token": decrypt_token(encrypted_token),
+                    "token": token,
                     "bot_username": bot_username
                 })
 

@@ -44,3 +44,6 @@ Thumbs.db
 
 # Backup Python files
 *_backup.py
+
+# Baza sxemasi (ma'lumotsiz) repositoryda saqlanadi
+!db/schema.sql

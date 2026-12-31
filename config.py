@@ -12,16 +12,20 @@ ENV_PATH = BASE_DIR / ".env"
 load_dotenv(ENV_PATH)
 
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-
-if not BOT_TOKEN:
-    raise ValueError("BOT_TOKEN .env faylida topilmadi")
+# Bot tokenlari .env da emas, bazada shifrlangan holda saqlanadi
+# (clinic_bot_settings jadvali), shuning uchun BOT_TOKEN talab qilinmaydi.
 
 # Admin panel xavfsizlik kaliti
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 if not SECRET_KEY:
     raise ValueError("SECRET_KEY .env faylida topilmadi")
+
+# Sayt https orqali ishlaganda .env da SESSION_HTTPS_ONLY=true qilinadi:
+# shunda sessiya cookie'si faqat himoyalangan ulanishda yuboriladi.
+SESSION_HTTPS_ONLY = (
+    os.getenv("SESSION_HTTPS_ONLY", "false").strip().lower() == "true"
+)
 
 
 # PostgreSQL ma'lumotlari

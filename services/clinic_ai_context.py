@@ -55,7 +55,7 @@ def add_clinic_context(context_parts, clinic_id):
         clinic_phone,
         clinic_address,
         clinic_hours
-    ) = clinic
+    ) = clinic[:5]
 
     # Bazadan qaytgan ID so'ralgan ID bilan mos bo'lishi shart.
     if clinic_id_db != clinic_id:

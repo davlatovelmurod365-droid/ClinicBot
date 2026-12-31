@@ -3,8 +3,10 @@ import asyncio
 import logging
 
 from aiogram import Bot, Dispatcher
+from aiogram.exceptions import TelegramUnauthorizedError
 from aiogram.filters import CommandStart
 from aiogram.types import Message
+from aiogram.utils.token import TokenValidationError
 
 from keyboards import get_main_menu
 
@@ -25,12 +27,41 @@ from repositories.clinic_settings_repository import (
     get_clinic_settings,
 )
 
-from locales import uz
+from locales import uz, uz_cyrl, ru
 
 
 logging.basicConfig(level=logging.INFO)
 
 dp = Dispatcher()
+
+
+# =====================================
+# MENYU TUGMASI YARIM QOLGAN JARAYONNI YOPADI
+# =====================================
+
+MENU_TEXTS = {
+    locale.TEXTS[key]
+    for locale in (uz, uz_cyrl, ru)
+    for key in (
+        "doctors", "diagnostics", "laboratory", "treatment", "operations",
+        "patient_results", "clinic_info", "ai_assistant", "back_main",
+    )
+}
+
+
+@dp.message.outer_middleware()
+async def leave_unfinished_flow(handler, event, data):
+    """
+    Bemor qabulga yozilish o'rtasida menyu tugmasini yoki /start ni bossa,
+    yozilish bekor qilinadi va bosilgan bo'lim ochiladi.
+    """
+    text = event.text or ""
+
+    if data.get("raw_state") and (text in MENU_TEXTS or text.startswith("/")):
+        await data["state"].clear()
+        data["raw_state"] = None
+
+    return await handler(event, data)
 
 
 # =====================================
@@ -109,7 +140,14 @@ async def main():
         token = clinic_data["token"]
         username = clinic_data["bot_username"]
 
-        bot = Bot(token=token)
+        # Bitta noto'g'ri token qolgan klinikalar botini to'xtatmasligi kerak.
+        try:
+            bot = Bot(token=token)
+            await bot.get_me()
+        except (TokenValidationError, TelegramUnauthorizedError):
+            print(f"❌ Token yaroqsiz, bot o'tkazib yuborildi "
+                  f"(Clinic ID: {clinic_id})")
+            continue
 
         # Klinikani botga biriktirish.
         bot.clinic_id = clinic_id
@@ -120,6 +158,10 @@ async def main():
             f"✅ Bot tayyor: {username} "
             f"(Clinic ID: {clinic_id})"
         )
+
+    if not bots:
+        print("❌ Yaroqli tokenli bot topilmadi!")
+        return
 
     print(f"\n🚀 {len(bots)} ta bot ishga tushmoqda...\n")
 

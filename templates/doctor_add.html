@@ -6,6 +6,7 @@
     <h1>➕ Yangi shifokor qo'shish</h1>
 
     <form action="/doctors/add" method="post">
+        {% include "_clinic_select.html" %}
 
         <label>Shifokor F.I.Sh.</label>
         <input type="text" name="full_name" required>

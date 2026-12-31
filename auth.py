@@ -51,6 +51,9 @@ def authenticate_admin(username, password):
     admin = get_admin_by_username(username)
 
     if not admin or not admin[6]:
+        # Javob vaqti bo'yicha login mavjudligini bilib bo'lmasligi uchun
+        # bu holatda ham parol tekshirish vaqti sarflanadi.
+        pwd_context.dummy_verify()
         return None
 
     if not verify_password(password, admin[4]):

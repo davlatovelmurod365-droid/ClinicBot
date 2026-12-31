@@ -1,5 +1,10 @@
 [project]
 name = "clinicbot"
 version = "0.1.0"
-requires-python = ">=3.15"
+requires-python = ">=3.12"
 dependencies = []
+
+# pytest faqat tests/ papkasini ishga tushiradi. Ildizdagi eski test_*.py
+# skriptlari haqiqiy bazaga yozadi, ularni avtomatik ishga tushirib bo'lmaydi.
+[tool.pytest.ini_options]
+testpaths = ["tests"]

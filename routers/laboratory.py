@@ -108,28 +108,14 @@ def laboratory_add(
     else:
         target_clinic_id = user_clinic_id
 
-    print("\n===== LABORATORY ADD DEBUG =====")
-    print("ROLE:", request.session.get("role"))
-    print("USER CLINIC ID:", user_clinic_id)
-    print("FORM CLINIC ID:", clinic_id)
-    print("TARGET CLINIC ID:", target_clinic_id)
-
-    try:
-        result = create_laboratory(
-            clinic_id=target_clinic_id,
-            name=name.strip(),
-            category=category.strip(),
-            description=description.strip(),
-            price=price,
-            preparation=preparation.strip(),
-        )
-        print("DATABASE INSERT RESULT:", result)
-
-    except Exception as error:
-        print("DATABASE INSERT ERROR:", repr(error))
-        raise
-
-    print("===== END DEBUG =====\n")
+    create_laboratory(
+        clinic_id=target_clinic_id,
+        name=name.strip(),
+        category=category.strip(),
+        description=description.strip(),
+        price=price,
+        preparation=preparation.strip(),
+    )
 
     return RedirectResponse(
         url="/laboratory",

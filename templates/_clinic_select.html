@@ -1,0 +1,12 @@
+{# Klinika tanlash: faqat Platform Admin ko'radi #}
+{% if clinics %}
+<div class="form-group">
+    <label for="clinic_id">Klinika:</label>
+    <select id="clinic_id" name="clinic_id" required>
+        <option value="">Klinikani tanlang</option>
+        {% for clinic in clinics %}
+        <option value="{{ clinic[0] }}">{{ clinic[1] }}</option>
+        {% endfor %}
+    </select>
+</div>
+{% endif %}

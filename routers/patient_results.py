@@ -160,14 +160,17 @@ def patient_results_add(
     else:
         selected_clinic_id = get_user_clinic_id(request)
 
-    create_patient_result(
-        clinic_id=selected_clinic_id,
-        patient_id=patient_id,
-        test_name=test_name,
-        result_text=result_text,
-        result_date=result_date or None,
-        doctor_name=doctor_name or None,
-    )
+    try:
+        create_patient_result(
+            clinic_id=selected_clinic_id,
+            patient_id=patient_id,
+            test_name=test_name,
+            result_text=result_text,
+            result_date=result_date or None,
+            doctor_name=doctor_name or None,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
     return RedirectResponse(
         url="/patient-results",
@@ -257,16 +260,19 @@ def patient_results_edit(
         selected_clinic_id = user_clinic_id
         scope_clinic_id = user_clinic_id
 
-    update_patient_result(
-        result_id=result_id,
-        clinic_id=selected_clinic_id,
-        patient_id=patient_id,
-        test_name=test_name,
-        result_text=result_text,
-        result_date=result_date or None,
-        doctor_name=doctor_name or None,
-        scope_clinic_id=scope_clinic_id,
-    )
+    try:
+        update_patient_result(
+            result_id=result_id,
+            clinic_id=selected_clinic_id,
+            patient_id=patient_id,
+            test_name=test_name,
+            result_text=result_text,
+            result_date=result_date or None,
+            doctor_name=doctor_name or None,
+            scope_clinic_id=scope_clinic_id,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
     return RedirectResponse(
         url="/patient-results",

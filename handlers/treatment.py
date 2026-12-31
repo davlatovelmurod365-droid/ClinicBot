@@ -133,12 +133,6 @@ async def treatment_handler(message: Message):
     try:
         treatments = load_treatment(clinic_id)
 
-        print("========== TREATMENT HANDLER ==========")
-        print("BUTTON:", repr(message.text))
-        print("BOT CLINIC ID:", clinic_id)
-        print("TREATMENT COUNT:", len(treatments))
-        print("=======================================")
-
     except Exception as e:
         print(f"Muolajalarni olish xatosi: {e}")
 

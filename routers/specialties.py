@@ -3,6 +3,7 @@ from starlette.requests import Request
 from fastapi.responses import RedirectResponse
 
 from web_templates import templates
+from routers.common import get_clinics_for_select, resolve_clinic_id
 
 from repositories.specialty_repository import (
     get_all_specialties,
@@ -56,12 +57,12 @@ def specialties(request: Request):
 
 @router.get("/specialties/add")
 def add_specialty_page(request: Request):
-    get_user_clinic_id(request)
+    clinic_id = get_user_clinic_id(request)
 
     return templates.TemplateResponse(
         request=request,
         name="specialty_add.html",
-        context={}
+        context={"clinics": get_clinics_for_select(clinic_id)}
     )
 
 
@@ -69,12 +70,9 @@ def add_specialty_page(request: Request):
 def add_specialty(
     request: Request,
     name: str = Form(...),
+    clinic_id: int | None = Form(None),
 ):
-    clinic_id = get_user_clinic_id(request)
-
-    # Platform Admin uchun demo vaqtida 1-klinika
-    if clinic_id is None:
-        clinic_id = 1
+    clinic_id = resolve_clinic_id(get_user_clinic_id(request), clinic_id)
 
     create_specialty(
         clinic_id=clinic_id,

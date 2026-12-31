@@ -4,6 +4,7 @@ from fastapi.responses import RedirectResponse
 
 from web_templates import templates
 from auth import authenticate_admin
+import login_guard
 
 
 router = APIRouter()
@@ -32,9 +33,23 @@ def login(
     username: str = Form(...),
     password: str = Form(...),
 ):
+    ip = request.client.host if request.client else "?"
+
+    if login_guard.is_blocked(ip, username):
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={
+                "error": "Urinishlar juda ko'p. 15 daqiqadan keyin qayta urining."
+            },
+            status_code=429
+        )
+
     admin = authenticate_admin(username, password)
 
     if admin is None:
+        login_guard.add_failure(ip, username)
+
         return templates.TemplateResponse(
             request=request,
             name="login.html",
@@ -43,6 +58,8 @@ def login(
             },
             status_code=401
         )
+
+    login_guard.reset(ip, username)
 
     # Eski sessionni tozalash
     request.session.clear()
@@ -60,7 +77,6 @@ def login(
     )
 
 
-# Logout
 # Logout
 @router.post("/logout")
 def logout(request: Request):

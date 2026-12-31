@@ -8,6 +8,7 @@ from repositories.clinic_settings_repository import (
 )
 
 from locales import uz, uz_cyrl, ru
+from services.features import appointments_enabled
 
 # AI yordamchi tugmasi (eski handlerlar bilan moslik uchun)
 AI_BUTTON = "🤖 AI yordamchi"
@@ -70,8 +71,8 @@ def get_main_menu(clinic_id, language="uz"):
         if len(row) == 2:
             keyboard.append(row)
             row = []
-    # Qabulga yozilish — faqat Compass demo klinikasi uchun.
-    if clinic_id == 1:
+    # Qabulga yozilish — faqat shu funksiya yoqilgan klinikalar uchun.
+    if appointments_enabled(clinic_id):
         if row:
             keyboard.append(row)
             row = []

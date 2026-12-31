@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Form, Depends
+from fastapi import APIRouter, Form, Depends, HTTPException
 from starlette.requests import Request
 from fastapi.responses import RedirectResponse
 
@@ -16,6 +16,7 @@ from repositories.clinic_repository import (
 
 from repositories.clinic_settings_repository import (
     create_default_bot_settings,
+    get_clinic_settings,
     get_clinic_ai_status,
     update_clinic_ai_status,
 )
@@ -87,7 +88,7 @@ def edit_clinic_page(request: Request, clinic_id: int):
     clinic = get_clinic_by_id(clinic_id)
 
     if clinic is None:
-        return {"message": "Klinika topilmadi"}
+        raise HTTPException(status_code=404, detail="Klinika topilmadi")
 
     return templates.TemplateResponse(
         request=request,
@@ -104,12 +105,24 @@ def edit_clinic(
     address: str = Form(...),
     working_hours: str = Form(...),
 ):
+    clinic = get_clinic_settings(clinic_id)
+
+    if clinic is None:
+        raise HTTPException(status_code=404, detail="Klinika topilmadi")
+
+    # Bu formada xarita maydonlari yo'q. Ular o'chib ketmasligi uchun
+    # bazadagi hozirgi qiymatlar qayta beriladi.
     update_clinic(
         clinic_id=clinic_id,
         name=name,
         phone=phone,
         address=address,
         working_hours=working_hours,
+        latitude=clinic[6],
+        longitude=clinic[7],
+        landmark=clinic[8],
+        google_maps_url=clinic[9],
+        yandex_maps_url=clinic[10],
     )
 
     return RedirectResponse(
@@ -120,7 +133,10 @@ def edit_clinic(
 
 @router.post("/clinics/{clinic_id}/delete")
 def delete_clinic_route(clinic_id: int):
-    delete_clinic(clinic_id)
+    try:
+        delete_clinic(clinic_id)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
 
     return RedirectResponse(
         url="/clinics",
@@ -141,7 +157,7 @@ def toggle_clinic_ai(
     clinic = get_clinic_by_id(clinic_id)
 
     if clinic is None:
-        return {"message": "Klinika topilmadi"}
+        raise HTTPException(status_code=404, detail="Klinika topilmadi")
 
     # Bot sozlamalari mavjud bo'lmasa yaratish
     create_default_bot_settings(clinic_id)

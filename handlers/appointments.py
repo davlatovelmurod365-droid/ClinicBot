@@ -1,3 +1,5 @@
+import logging
+import re
 from datetime import datetime, date, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -13,10 +15,12 @@ from repositories.doctor_repository import (
 )
 from repositories.appointment_repository import create_appointment
 from repositories.payment_repository import complete_demo_payment
+from services.features import appointments_enabled
+
+logger = logging.getLogger(__name__)
 
 router = Router()
 
-CLINIC_ID = 1
 APPOINTMENT_BUTTON = "📅 Qabulga yozilish"
 MY_APPOINTMENTS_BUTTON = "📋 Mening qabullarim"
 BACK_BUTTON = "⬅️ Bekor qilish"
@@ -98,34 +102,34 @@ def get_working_weekdays(working_days):
         "yakshanba": 6,
     }
 
-    normalized = working_days.lower().replace("—", "–")
-    parts = [part.strip() for part in normalized.split("–")]
+    # "Dushanba – Juma", "Dushanba-Juma" va "Dushanba, Chorshanba"
+    # ko'rinishlari qo'llab-quvvatlanadi.
+    weekdays = set()
 
-    if len(parts) != 2:
-        return set()
+    for part in (working_days or "").lower().split(","):
+        days = [
+            day_numbers.get(day.strip())
+            for day in re.split("[-–—]", part)
+        ]
 
-    start = day_numbers.get(parts[0])
-    end = day_numbers.get(parts[1])
+        if None in days or len(days) > 2 or days[0] > days[-1]:
+            return set()
 
-    if start is None or end is None or start > end:
-        return set()
+        weekdays.update(range(days[0], days[-1] + 1))
 
-    return set(range(start, end + 1))
+    return weekdays
 
 
 def generate_time_slots(working_hours):
-    normalized = working_hours.replace("—", "–")
+    # "09:00 – 16:00", "09:00-16:00" va "09:00 16:00" qabul qilinadi.
+    times = re.findall(r"\d{1,2}:\d{2}", working_hours or "")
 
-    if "–" in normalized:
-        start_text, end_text = normalized.split("–", 1)
-    elif "-" in normalized:
-        start_text, end_text = normalized.split("-", 1)
-    else:
+    if len(times) != 2:
         return []
 
     try:
-        start = datetime.strptime(start_text.strip(), "%H:%M").time()
-        end = datetime.strptime(end_text.strip(), "%H:%M").time()
+        start = datetime.strptime(times[0], "%H:%M").time()
+        end = datetime.strptime(times[1], "%H:%M").time()
     except ValueError:
         return []
 
@@ -140,7 +144,7 @@ def generate_time_slots(working_hours):
     return slots
 
 
-def get_booked_times(doctor_id, appointment_date):
+def get_booked_times(clinic_id, doctor_id, appointment_date):
     query = """
         SELECT appointment_time
         FROM appointments
@@ -152,7 +156,7 @@ def get_booked_times(doctor_id, appointment_date):
 
     rows = fetch_all(
         query,
-        (CLINIC_ID, doctor_id, appointment_date),
+        (clinic_id, doctor_id, appointment_date),
     )
 
     return {
@@ -161,7 +165,7 @@ def get_booked_times(doctor_id, appointment_date):
     }
 
 
-def get_patient_appointments(patient_telegram_id):
+def get_patient_appointments(clinic_id, patient_telegram_id):
     query = """
         SELECT
             a.id,
@@ -184,11 +188,11 @@ def get_patient_appointments(patient_telegram_id):
 
     return fetch_all(
         query,
-        (CLINIC_ID, patient_telegram_id),
+        (clinic_id, patient_telegram_id),
     )
 
 
-def cancel_patient_appointment(appointment_id, patient_telegram_id):
+def cancel_patient_appointment(clinic_id, appointment_id, patient_telegram_id):
     query = """
         UPDATE appointments
         SET status = 'cancelled'
@@ -205,7 +209,7 @@ def cancel_patient_appointment(appointment_id, patient_telegram_id):
         with connection.cursor() as cursor:
             cursor.execute(
                 query,
-                (appointment_id, CLINIC_ID, patient_telegram_id),
+                (appointment_id, clinic_id, patient_telegram_id),
             )
             result = cursor.fetchone()
             connection.commit()
@@ -248,7 +252,7 @@ async def cancel_draft(message: Message, state: FSMContext):
 
     await message.answer(
         "Yozilish tasdiqlanmadi va saqlanmadi.",
-        reply_markup=get_main_menu(CLINIC_ID, "uz"),
+        reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
     )
 
 
@@ -260,10 +264,10 @@ async def cancel_draft(message: Message, state: FSMContext):
 async def start_appointment(message: Message, state: FSMContext):
     clinic_id = getattr(message.bot, "clinic_id", None)
 
-    if clinic_id != CLINIC_ID:
+    if not appointments_enabled(clinic_id):
         return
 
-    columns, rows = get_doctors_by_clinic(CLINIC_ID)
+    columns, rows = get_doctors_by_clinic(clinic_id)
     doctors = [dict(zip(columns, row)) for row in rows]
 
     specialties = list(dict.fromkeys(
@@ -301,7 +305,9 @@ async def select_specialty(message: Message, state: FSMContext):
         )
         return
 
-    columns, rows = get_doctors_by_specialty(message.text, CLINIC_ID)
+    columns, rows = get_doctors_by_specialty(
+        message.text, message.bot.clinic_id
+    )
     doctors = [dict(zip(columns, row)) for row in rows]
 
     if not doctors:
@@ -382,7 +388,7 @@ async def select_doctor(message: Message, state: FSMContext):
 async def select_appointment_date(message: Message, state: FSMContext):
     try:
         selected_date = datetime.strptime(
-            message.text.strip(), "%Y-%m-%d"
+            (message.text or "").strip(), "%Y-%m-%d"
         ).date()
     except ValueError:
         await message.answer(
@@ -411,7 +417,7 @@ async def select_appointment_date(message: Message, state: FSMContext):
 
     all_slots = generate_time_slots(data["selected_working_hours"])
     booked_slots = get_booked_times(
-        data["selected_doctor_id"], selected_date
+        message.bot.clinic_id, data["selected_doctor_id"], selected_date
     )
 
     available_slots = [
@@ -461,7 +467,7 @@ async def select_appointment_time(message: Message, state: FSMContext):
 
     appointment_date = date.fromisoformat(data["selected_date"])
     booked_slots = get_booked_times(
-        data["selected_doctor_id"], appointment_date
+        message.bot.clinic_id, data["selected_doctor_id"], appointment_date
     )
 
     if message.text in booked_slots:
@@ -486,7 +492,7 @@ async def select_appointment_time(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.patient_name)
 async def enter_patient_name(message: Message, state: FSMContext):
-    patient_name = message.text.strip()
+    patient_name = (message.text or "").strip()
 
     if len(patient_name) < 3 or len(patient_name) > 255:
         await message.answer(
@@ -509,7 +515,11 @@ async def enter_patient_name(message: Message, state: FSMContext):
 
 @router.message(AppointmentStates.patient_phone)
 async def enter_patient_phone(message: Message, state: FSMContext):
-    patient_phone = message.text.strip()
+    # Raqamni yozish ham, kontakt qilib yuborish ham mumkin.
+    patient_phone = (
+        message.contact.phone_number if message.contact
+        else (message.text or "").strip()
+    )
     digits = "".join(
         character for character in patient_phone
         if character.isdigit()
@@ -554,7 +564,7 @@ async def confirm_appointment(message: Message, state: FSMContext):
 
     # Tasdiqlash paytida vaqtni yana tekshiramiz.
     booked_slots = get_booked_times(
-        data["selected_doctor_id"], appointment_date
+        message.bot.clinic_id, data["selected_doctor_id"], appointment_date
     )
 
     if data["selected_time"] in booked_slots:
@@ -567,7 +577,7 @@ async def confirm_appointment(message: Message, state: FSMContext):
 
     try:
         appointment_id, queue_number = create_appointment(
-            clinic_id=CLINIC_ID,
+            clinic_id=message.bot.clinic_id,
             doctor_id=data["selected_doctor_id"],
             patient_telegram_id=message.from_user.id,
             patient_name=data["patient_name"],
@@ -587,7 +597,7 @@ async def confirm_appointment(message: Message, state: FSMContext):
             )
             return
 
-        print("Appointment saqlash xatosi:", error)
+        logger.exception("Qabulni saqlashda xato")
         await state.clear()
         await message.answer(
             "Qabulni saqlashda xatolik yuz berdi. "
@@ -634,7 +644,7 @@ async def invalid_confirmation_choice(message: Message):
 async def process_demo_payment(message: Message, state: FSMContext):
     clinic_id = getattr(message.bot, "clinic_id", None)
 
-    if clinic_id != CLINIC_ID:
+    if not appointments_enabled(clinic_id):
         return
 
     try:
@@ -649,14 +659,15 @@ async def process_demo_payment(message: Message, state: FSMContext):
         result = complete_demo_payment(
             appointment_id=appointment_id,
             patient_telegram_id=message.from_user.id,
+            clinic_id=clinic_id,
         )
-    except Exception as error:
-        print("Demo payment xatosi:", error)
+    except Exception:
+        logger.exception("Demo to'lovda xato")
         from keyboards import get_main_menu
         await message.answer(
             "Demo to'lovni amalga oshirishda xatolik yuz berdi. "
             "Iltimos, keyinroq urinib ko'ring.",
-            reply_markup=get_main_menu(CLINIC_ID, "uz"),
+            reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
         )
         return
 
@@ -665,7 +676,7 @@ async def process_demo_payment(message: Message, state: FSMContext):
     if not result.get("success"):
         await message.answer(
             result.get("message", "To'lov amalga oshmadi."),
-            reply_markup=get_main_menu(CLINIC_ID, "uz"),
+            reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
         )
         return
 
@@ -677,7 +688,7 @@ async def process_demo_payment(message: Message, state: FSMContext):
             f"Qabul ID: {result['appointment_id']}\n"
             f"To'lov summasi: {amount_text} so'm\n"
             "To'lov holati: PAID",
-            reply_markup=get_main_menu(CLINIC_ID, "uz"),
+            reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
         )
         return
 
@@ -690,7 +701,7 @@ async def process_demo_payment(message: Message, state: FSMContext):
         "To'lov holati: PAID\n\n"
         "Eslatma: bu demo to'lov, haqiqiy pul yechilmadi. "
         "Qabul klinika tasdig'ini kutmoqda.",
-        reply_markup=get_main_menu(CLINIC_ID, "uz"),
+        reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
     )
 
 
@@ -702,12 +713,14 @@ async def process_demo_payment(message: Message, state: FSMContext):
 async def show_my_appointments(message: Message, state: FSMContext):
     clinic_id = getattr(message.bot, "clinic_id", None)
 
-    if clinic_id != CLINIC_ID:
+    if not appointments_enabled(clinic_id):
         return
 
     await state.clear()
 
-    appointments = get_patient_appointments(message.from_user.id)
+    appointments = get_patient_appointments(
+        clinic_id, message.from_user.id
+    )
 
     if not appointments:
         await message.answer(
@@ -781,6 +794,7 @@ async def cancel_saved_appointment(
         return
 
     cancelled_appointment = cancel_patient_appointment(
+        message.bot.clinic_id,
         appointment_id,
         message.from_user.id,
     )
@@ -801,7 +815,7 @@ async def cancel_saved_appointment(
         f"✅ {cancelled_queue_number}-navbatdagi qabulingiz bekor qilindi.\n"
         f"Qabul ID: {cancelled_id}\n"
         "Ushbu vaqt yana boshqa bemorlar uchun bo'shatildi.",
-        reply_markup=get_main_menu(CLINIC_ID, "uz"),
+        reply_markup=get_main_menu(message.bot.clinic_id, "uz"),
     )
 
 

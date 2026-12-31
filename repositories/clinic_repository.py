@@ -152,6 +152,19 @@ def delete_clinic(clinic_id):
 
     try:
         with connection.cursor() as cursor:
+            # Klinika o'chsa, bemorlar va tahlil natijalari ham bazadan
+            # avtomatik o'chib ketadi (ON DELETE CASCADE). Shu sababli
+            # bemorlari bor klinikani o'chirishga ruxsat berilmaydi.
+            cursor.execute(
+                "SELECT EXISTS (SELECT 1 FROM patients WHERE clinic_id = %s)",
+                (clinic_id,)
+            )
+
+            if cursor.fetchone()[0]:
+                raise ValueError(
+                    "Bu klinikada bemorlar mavjud, uni o'chirib bo'lmaydi."
+                )
+
             query = """
                 DELETE FROM clinics
                 WHERE id = %s

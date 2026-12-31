@@ -3,6 +3,7 @@ from starlette.requests import Request
 from fastapi.responses import RedirectResponse
 
 from web_templates import templates
+from routers.common import get_clinics_for_select, resolve_clinic_id
 
 from repositories.doctor_repository import (
     get_all_doctors,
@@ -65,12 +66,12 @@ def doctors(request: Request):
 
 @router.get("/doctors/add")
 def add_doctor_page(request: Request):
-    get_user_clinic_id(request)
+    clinic_id = get_user_clinic_id(request)
 
     return templates.TemplateResponse(
         request=request,
         name="doctor_add.html",
-        context={}
+        context={"clinics": get_clinics_for_select(clinic_id)}
     )
 
 
@@ -84,13 +85,9 @@ def add_doctor(
     working_days: str = Form(...),
     working_hours: str = Form(...),
     consultation_price: float = Form(...),
+    clinic_id: int | None = Form(None),
 ):
-    clinic_id = get_user_clinic_id(request)
-
-    # Platform admin uchun demo klinika
-    # Keyinchalik klinikani tanlash imkoniyati qo'shiladi
-    if clinic_id is None:
-        clinic_id = 1
+    clinic_id = resolve_clinic_id(get_user_clinic_id(request), clinic_id)
 
     create_doctor(
         clinic_id=clinic_id,

@@ -160,6 +160,27 @@ def update_patient(
 
             # Platform Admin - klinikani ham o'zgartira oladi
             if scope_clinic_id is None:
+                # Natijalari bor bemor boshqa klinikaga ko'chirilsa, natijalar
+                # eski klinikada qolib, ma'lumotlar aralashib ketadi.
+                cursor.execute(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM patients p
+                        JOIN patient_results r ON r.patient_id = p.id
+                        WHERE p.id = %s
+                          AND p.clinic_id <> %s
+                    )
+                    """,
+                    (patient_id, clinic_id)
+                )
+
+                if cursor.fetchone()[0]:
+                    raise ValueError(
+                        "Bemorda tahlil natijalari bor, uni boshqa "
+                        "klinikaga ko'chirib bo'lmaydi."
+                    )
+
                 query = """
                     UPDATE patients
                     SET

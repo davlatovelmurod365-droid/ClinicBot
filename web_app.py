@@ -1,11 +1,18 @@
 
+import logging
+from urllib.parse import urlsplit
+
+import psycopg
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse, JSONResponse
+from fastapi.responses import RedirectResponse, JSONResponse, PlainTextResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from config import SECRET_KEY
+from config import BASE_DIR, SECRET_KEY, SESSION_HTTPS_ONLY
 from auth import get_admin_by_id
+from web_templates import templates
 
 
 from routers.auth import router as auth_router
@@ -23,7 +30,15 @@ from routers.admins import router as admins_router
 from routers.clinic_settings import router as clinic_settings_router
 
 
-app = FastAPI(title="ClinicBot Admin Panel")
+logger = logging.getLogger(__name__)
+
+# API hujjatlari (/docs) hammaga ochiq bo'lmasligi uchun o'chirilgan.
+app = FastAPI(
+    title="ClinicBot Admin Panel",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 
 @app.get("/test")
@@ -43,9 +58,6 @@ async def admin_security_middleware(request, call_next):
     public_paths = [
         "/login",
         "/logout",
-        "/docs",
-        "/redoc",
-        "/openapi.json",
     ]
 
     if (
@@ -66,7 +78,7 @@ async def admin_security_middleware(request, call_next):
         admin = get_admin_by_id(admin_id)
 
     except Exception as e:
-        print(f"Admin tekshirishda DB xatosi: {e}")
+        logger.error("Admin tekshirishda DB xatosi: %s", type(e).__name__)
 
         return JSONResponse(
             status_code=503,
@@ -97,6 +109,104 @@ async def admin_security_middleware(request, call_next):
 
 
 # =========================
+# CSRF HIMOYASI VA XAVFSIZLIK SARLAVHALARI
+# =========================
+
+def is_same_site_request(request):
+    """
+    Forma aynan shu saytdan yuborilganini tekshiradi (CSRF himoyasi).
+    Brauzer POST so'rovida Origin sarlavhasini o'zi qo'shadi va
+    begona sayt uni soxtalashtira olmaydi.
+    """
+    source = request.headers.get("origin") or request.headers.get("referer")
+
+    if not source:
+        return False
+
+    return urlsplit(source).netloc == request.headers.get("host")
+
+
+@app.middleware("http")
+async def request_guard_middleware(request, call_next):
+
+    if (
+        request.method not in ("GET", "HEAD", "OPTIONS")
+        and not is_same_site_request(request)
+    ):
+        response = PlainTextResponse(
+            "So'rov rad etildi: u boshqa saytdan yuborilgan.",
+            status_code=403
+        )
+    else:
+        response = await call_next(request)
+
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "same-origin"
+
+    # Bemor ma'lumotlari brauzer keshida qolmasligi uchun
+    if not request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+# =========================
+# XATOLIK SAHIFALARI
+# =========================
+
+def error_page(request, status_code, message):
+    return templates.TemplateResponse(
+        request=request,
+        name="error.html",
+        context={
+            "title": "Xatolik",
+            "status_code": status_code,
+            "message": message,
+        },
+        status_code=status_code
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request, error):
+    message = error.detail
+
+    if error.status_code == 404 and message == "Not Found":
+        message = "Sahifa topilmadi."
+
+    return error_page(request, error.status_code, message)
+
+
+@app.exception_handler(RequestValidationError)
+async def form_error(request, error):
+    return error_page(
+        request, 422, "Formadagi ma'lumotlar to'liq yoki to'g'ri emas."
+    )
+
+
+@app.exception_handler(psycopg.DataError)
+async def data_error(request, error):
+    return error_page(
+        request, 400, "Kiritilgan ma'lumot formati noto'g'ri (masalan, sana yoki son)."
+    )
+
+
+@app.exception_handler(psycopg.errors.UniqueViolation)
+async def duplicate_error(request, error):
+    return error_page(request, 409, "Bunday yozuv allaqachon mavjud.")
+
+
+@app.exception_handler(psycopg.errors.ForeignKeyViolation)
+async def related_error(request, error):
+    return error_page(
+        request, 409,
+        "Amal bajarilmadi: bu yozuvga boshqa ma'lumotlar bog'langan "
+        "yoki tanlangan klinika mavjud emas."
+    )
+
+
+# =========================
 # SESSION MIDDLEWARE
 # =========================
 
@@ -104,7 +214,7 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
     same_site="lax",
-    https_only=False,
+    https_only=SESSION_HTTPS_ONLY,
 )
 
 
@@ -114,7 +224,7 @@ app.add_middleware(
 
 app.mount(
     "/static",
-    StaticFiles(directory="static"),
+    StaticFiles(directory=BASE_DIR / "static"),
     name="static"
 )
 

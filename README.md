@@ -107,7 +107,28 @@ Copy `.env.example` to `.env` and enter your own configuration values.
 
 ### 7. Run the application
 
-Run the project using the appropriate entry point configured in the project.
+Create the tables in an empty database first: `psql -d your_database -f db/schema.sql`
+
+Admin panel (http://127.0.0.1:8000):
+
+```bash
+python -m uvicorn web_app:app
+```
+
+Telegram bots (connects every active clinic bot):
+
+```bash
+python main.py
+```
+
+### 8. Run the tests
+
+Tests use a separate database named `clinicbot_test`, never the real one.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
 ## Project Status
 
