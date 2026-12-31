@@ -41,6 +41,7 @@ def get_active_clinic_bots():
 
     finally:
         connection.close()
+
 # =========================
 # KLINIKA MA'LUMOTLARINI OLISH
 # =========================
@@ -52,12 +53,19 @@ def get_clinic_settings(clinic_id):
             name,
             phone,
             address,
-            working_hours
+            working_hours,
+            created_at,
+            latitude,
+            longitude,
+            landmark,
+            google_maps_url,
+            yandex_maps_url
         FROM clinics
         WHERE id = %s
     """
 
     return fetch_one(query, (clinic_id,))
+
 
 
 # =========================

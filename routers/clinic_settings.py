@@ -105,6 +105,11 @@ def update_clinic_settings(
     phone: str = Form(""),
     address: str = Form(""),
     working_hours: str = Form(""),
+    landmark: str = Form(""),
+    google_maps_url: str = Form(""),
+    yandex_maps_url: str = Form(""),
+    latitude: str = Form(""),
+    longitude: str = Form(""),
 ):
 
     clinic_id = request.session.get("clinic_id")
@@ -123,13 +128,50 @@ def update_clinic_settings(
             status_code=303
         )
 
+    # Matn maydonlarini tozalash
+    phone = phone.strip()
+    address = address.strip()
+    working_hours = working_hours.strip()
+    landmark = landmark.strip()
+    google_maps_url = google_maps_url.strip()
+    yandex_maps_url = yandex_maps_url.strip()
+
+    # Koordinatalarni tekshirish
+    try:
+        latitude = float(latitude) if latitude.strip() else None
+        longitude = float(longitude) if longitude.strip() else None
+
+    except ValueError:
+        return RedirectResponse(
+            url="/clinic-settings",
+            status_code=303
+        )
+
+    # Kenglik va uzunlik chegaralarini tekshirish
+    if latitude is not None and not -90 <= latitude <= 90:
+        return RedirectResponse(
+            url="/clinic-settings",
+            status_code=303
+        )
+
+    if longitude is not None and not -180 <= longitude <= 180:
+        return RedirectResponse(
+            url="/clinic-settings",
+            status_code=303
+        )
+
     # Faqat sessiondagi klinikani yangilash
     update_clinic(
         clinic_id,
         name,
         phone,
         address,
-        working_hours
+        working_hours,
+        landmark,
+        google_maps_url,
+        yandex_maps_url,
+        latitude,
+        longitude
     )
 
     return RedirectResponse(

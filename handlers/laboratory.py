@@ -1,4 +1,3 @@
-
 from decimal import Decimal, InvalidOperation
 
 from aiogram import Router, F
@@ -11,8 +10,40 @@ from aiogram.types import (
 from keyboards import get_main_menu
 from repositories.laboratory_repository import get_all_laboratory
 
+from services.translation_service import (
+    get_text,
+    get_text_filter,
+    get_user_language,
+    LOCALES,
+)
 
 router = Router()
+
+
+# =====================================
+# TARJIMA YORDAMCHISI
+# =====================================
+
+def tr(language, key, fallback):
+    return get_text(language, key, fallback)
+
+
+def get_category_back_text(language):
+    translations = {
+        "uz": "⬅️ Laboratoriya kategoriyalariga qaytish",
+        "uz_cyrl": "⬅️ Лаборатория категорияларига қайтиш",
+        "ru": "⬅️ Вернуться к категориям лаборатории",
+    }
+
+    return translations.get(language, translations["uz"])
+
+
+def get_category_back_filter():
+    return F.text.in_([
+        "⬅️ Laboratoriya kategoriyalariga qaytish",
+        "⬅️ Лаборатория категорияларига қайтиш",
+        "⬅️ Вернуться к категориям лаборатории",
+    ])
 
 
 # =====================================
@@ -27,6 +58,7 @@ def format_price(price):
         amount = Decimal(str(price))
         formatted = f"{amount:,.2f}".rstrip("0").rstrip(".")
         formatted = formatted.replace(",", " ")
+
         return f"{formatted} so'm"
 
     except (InvalidOperation, ValueError, TypeError):
@@ -67,8 +99,7 @@ def get_categories(laboratory):
 # KATEGORIYALAR MENYUSI
 # =====================================
 
-def create_category_menu(laboratory):
-
+def create_category_menu(laboratory, language="uz"):
     categories = get_categories(laboratory)
 
     keyboard = []
@@ -78,26 +109,32 @@ def create_category_menu(laboratory):
             KeyboardButton(text=f"🧫 {category}")
             for category in categories[index:index + 2]
         ]
+
         keyboard.append(row)
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Bosh menyu")
+        KeyboardButton(
+            text=tr(language, "back_main", "⬅️ Bosh menyu")
+        )
     ])
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Tahlil kategoriyasini tanlang..."
+        input_field_placeholder=tr(
+            language,
+            "select_test",
+            "Tahlil kategoriyasini tanlang..."
+        )
     )
 
 
 # =====================================
-# TANLANGAN KATEGORIYADAGI TAHLILLAR
+# TAHLILLAR MENYUSI
 # =====================================
 
-def create_analysis_menu(analyses):
-
+def create_analysis_menu(analyses, language="uz"):
     keyboard = []
 
     for index in range(0, len(analyses), 2):
@@ -110,18 +147,26 @@ def create_analysis_menu(analyses):
         keyboard.append(row)
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Kategoriyalarga qaytish")
+        KeyboardButton(
+            text=get_category_back_text(language)
+        )
     ])
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Bosh menyu")
+        KeyboardButton(
+            text=tr(language, "back_main", "⬅️ Bosh menyu")
+        )
     ])
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Kerakli tahlilni tanlang..."
+        input_field_placeholder=tr(
+            language,
+            "select_test",
+            "Kerakli tahlilni tanlang..."
+        )
     )
 
 
@@ -129,19 +174,18 @@ def create_analysis_menu(analyses):
 # LABORATORIYA BO'LIMINI OCHISH
 # =====================================
 
-@router.message(
-    F.text.in_([
-        "🧪 Laboratoriya",
-        "🧪 Laboratoriya tahlillari"
-    ])
-)
+@router.message(get_text_filter("laboratory"))
 async def laboratory_handler(message: Message):
-
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
         await message.answer(
-            "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
         )
         return
 
@@ -152,21 +196,43 @@ async def laboratory_handler(message: Message):
         print(f"Laboratoriya ma'lumotlarini olish xatosi: {e}")
 
         await message.answer(
-            "Laboratoriya ma'lumotlarini olishda xatolik yuz berdi."
+            tr(
+                language,
+                "language_error",
+                "Laboratoriya ma'lumotlarini olishda xatolik yuz berdi."
+            )
         )
         return
 
     if not laboratory:
         await message.answer(
-            "Hozircha laboratoriya tahlillari mavjud emas.",
-            reply_markup=create_category_menu([])
+            tr(
+                language,
+                "no_results",
+                "Hozircha laboratoriya tahlillari mavjud emas."
+            ),
+            reply_markup=create_category_menu([], language)
         )
         return
 
+    title = tr(
+        language,
+        "laboratory",
+        "🧪 LABORATORIYA BO'LIMI"
+    )
+
+    prompt = tr(
+        language,
+        "select_test",
+        "Kerakli tahlil kategoriyasini tanlang:"
+    )
+
     await message.answer(
-        "🧪 LABORATORIYA BO'LIMI\n\n"
-        "Kerakli tahlil kategoriyasini tanlang:",
-        reply_markup=create_category_menu(laboratory)
+        f"{title}\n\n{prompt}",
+        reply_markup=create_category_menu(
+            laboratory,
+            language
+        )
     )
 
 
@@ -176,16 +242,16 @@ async def laboratory_handler(message: Message):
 
 @router.message(F.text.startswith("🧫 "))
 async def laboratory_category_handler(message: Message):
-
-    # VAQTINCHALIK DIAGNOSTIKA
-    print(">>> LABORATORY CATEGORY HANDLER:", repr(message.text))
-    print(">>> CLINIC ID:", getattr(message.bot, "clinic_id", None))
-
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
         await message.answer(
-            "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
         )
         return
 
@@ -198,28 +264,48 @@ async def laboratory_category_handler(message: Message):
         print(f"Laboratoriya kategoriyasini olish xatosi: {e}")
 
         await message.answer(
-            "Laboratoriya ma'lumotlarini olishda xatolik yuz berdi."
+            tr(
+                language,
+                "language_error",
+                "Laboratoriya kategoriyasini olishda xatolik yuz berdi."
+            )
         )
         return
 
     analyses = [
         item
         for item in laboratory
-        if (item.get("category") or "Boshqa tahlillar").strip()
-        == selected_category
+        if (
+            item.get("category") or "Boshqa tahlillar"
+        ).strip() == selected_category
     ]
 
     if not analyses:
         await message.answer(
-            "Bu kategoriyada hozircha tahlillar mavjud emas.",
-            reply_markup=create_category_menu(laboratory)
+            tr(
+                language,
+                "no_results",
+                "Bu kategoriyada hozircha tahlillar mavjud emas."
+            ),
+            reply_markup=create_category_menu(
+                laboratory,
+                language
+            )
         )
         return
 
+    prompt = tr(
+        language,
+        "select_test",
+        "Kerakli tahlilni tanlang:"
+    )
+
     await message.answer(
-        f"🧫 {selected_category.upper()}\n\n"
-        "Kerakli tahlilni tanlang:",
-        reply_markup=create_analysis_menu(analyses)
+        f"🧫 {selected_category.upper()}\n\n{prompt}",
+        reply_markup=create_analysis_menu(
+            analyses,
+            language
+        )
     )
 
 
@@ -229,17 +315,22 @@ async def laboratory_category_handler(message: Message):
 
 @router.message(F.text.regexp(r"^🧪 \d+ \|"))
 async def laboratory_analysis_detail(message: Message):
-
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
         await message.answer(
-            "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
         )
         return
 
     try:
         button_parts = message.text.split("|", 1)
+
         analysis_id = int(
             button_parts[0].replace("🧪", "").strip()
         )
@@ -257,36 +348,64 @@ async def laboratory_analysis_detail(message: Message):
 
         if item is None:
             await message.answer(
-                "Bu tahlil topilmadi yoki o'chirilgan."
+                tr(
+                    language,
+                    "not_specified",
+                    "Bu tahlil topilmadi yoki o'chirilgan."
+                ),
+                reply_markup=create_category_menu(
+                    laboratory,
+                    language
+                )
             )
             return
 
+        # Baza ma'lumotlari o'z holicha ko'rsatiladi.
         name = item.get("name") or "Ko'rsatilmagan"
         category = item.get("category") or "Ko'rsatilmagan"
         description = item.get("description") or "Ma'lumot kiritilmagan"
         preparation = item.get("preparation") or "Ma'lumot kiritilmagan"
+
         price_text = format_price(item.get("price"))
 
-        text = (
+        category_label = tr(language, "category", "Kategoriya")
+        description_label = tr(language, "description", "Tavsif")
+        preparation_label = tr(
+            language,
+            "preparation",
+            "Tayyorlanish tartibi"
+        )
+        price_label = tr(
+            language,
+            "consultation_price",
+            "Narxi"
+        )
+
+        response = (
             f"🧪 {name}\n\n"
-            f"📂 Kategoriya: {category}\n\n"
-            f"📌 Tavsif:\n{description}\n\n"
-            f"📋 Tayyorlanish tartibi:\n{preparation}\n\n"
-            f"💰 Narxi: {price_text}"
+            f"📂 {category_label}: {category}\n\n"
+            f"📌 {description_label}:\n{description}\n\n"
+            f"📋 {preparation_label}:\n{preparation}\n\n"
+            f"💰 {price_label}: {price_text}"
         )
 
         await message.answer(
-            text,
-            reply_markup=create_analysis_menu([
-                item
-            ])
+            response,
+            reply_markup=create_analysis_menu(
+                [item],
+                language
+            )
         )
 
     except Exception as e:
         print(f"Laboratoriya tahlilini chiqarish xatosi: {e}")
 
         await message.answer(
-            "Tahlil ma'lumotlarini chiqarishda xatolik yuz berdi."
+            tr(
+                language,
+                "language_error",
+                "Tahlil ma'lumotlarini chiqarishda xatolik yuz berdi."
+            )
         )
 
 
@@ -294,24 +413,47 @@ async def laboratory_analysis_detail(message: Message):
 # KATEGORIYALARGA QAYTISH
 # =====================================
 
-@router.message(F.text == "⬅️ Kategoriyalarga qaytish")
+@router.message(get_category_back_filter())
 async def laboratory_categories_back(message: Message):
-
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
+
+    if clinic_id is None:
+        await message.answer(
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
+        )
+        return
 
     try:
         laboratory = load_laboratory(clinic_id)
 
+        prompt = tr(
+            language,
+            "select_test",
+            "Laboratoriya kategoriyasini tanlang:"
+        )
+
         await message.answer(
-            "Laboratoriya kategoriyasini tanlang:",
-            reply_markup=create_category_menu(laboratory)
+            prompt,
+            reply_markup=create_category_menu(
+                laboratory,
+                language
+            )
         )
 
     except Exception as e:
         print(f"Kategoriyalarga qaytish xatosi: {e}")
 
         await message.answer(
-            "Kategoriyalarni yuklashda xatolik yuz berdi."
+            tr(
+                language,
+                "language_error",
+                "Kategoriyalarni yuklashda xatolik yuz berdi."
+            )
         )
 
 
@@ -319,14 +461,26 @@ async def laboratory_categories_back(message: Message):
 # BOSH MENYUGA QAYTISH
 # =====================================
 
-@router.message(F.text == "⬅️ Bosh menyu")
+@router.message(get_text_filter("back_main"))
 async def laboratory_back_to_main(message: Message):
-
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
-    clinic_menu = get_main_menu(clinic_id)
+    clinic_menu = get_main_menu(clinic_id, language)
+
+    main_menu_text = tr(
+        language,
+        "main_menu",
+        "Bosh menyuga qaytdingiz."
+    )
+
+    select_prompt = tr(
+        language,
+        "select_section",
+        "Kerakli bo'limni tanlang:"
+    )
 
     await message.answer(
-        "Bosh menyuga qaytdingiz. Kerakli bo'limni tanlang:",
+        f"{main_menu_text}\n{select_prompt}",
         reply_markup=clinic_menu
     )

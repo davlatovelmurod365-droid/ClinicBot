@@ -1,10 +1,85 @@
-
-from aiogram import Router, F
+from aiogram import Router
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
+
 from keyboards import get_main_menu
+
+from repositories.doctor_repository import get_doctors_by_specialty
+from repositories.specialty_repository import get_specialties_by_clinic
+
+from services.translation_service import (
+    get_text,
+    get_text_filter,
+    get_specialty_name,
+    get_specialty_key,
+    get_specialty_filter,
+    get_user_language,
+)
+
 router = Router()
 
-# Mutaxassisliklar va ularning ma'lumotlari
+
+PRIMUS_CLINIC_ID = 4
+
+
+def get_primus_specialties():
+    """Faqat Primus klinikasining mutaxassisliklarini bazadan oladi."""
+    columns, rows = get_specialties_by_clinic(PRIMUS_CLINIC_ID)
+    return [dict(zip(columns, row)) for row in rows]
+
+
+def get_primus_doctors_menu(language):
+    """Primus uchun menyu: faqat specialties jadvalidagi clinic_id=4."""
+    specialty_rows = get_primus_specialties()
+    names = [item["name"] for item in specialty_rows if item.get("name")]
+
+    keyboard = []
+
+    for index in range(0, len(names), 2):
+        keyboard.append([
+            KeyboardButton(text=name)
+            for name in names[index:index + 2]
+        ])
+
+    keyboard.append([
+        KeyboardButton(
+            text=get_text(language, "back_main", "⬅️ Bosh menyu")
+        )
+    ])
+
+    return ReplyKeyboardMarkup(
+        keyboard=keyboard,
+        resize_keyboard=True,
+        is_persistent=True,
+        input_field_placeholder=get_text(
+            language,
+            "select_specialty_prompt",
+            "Mutaxassislikni tanlang..."
+        )
+    )
+
+
+async def is_primus_specialty(message: Message) -> bool:
+    """Faqat Primus botida bazadagi mutaxassislik nomlarini taniydi."""
+    if getattr(message.bot, "clinic_id", None) != PRIMUS_CLINIC_ID:
+        return False
+
+    if not message.text:
+        return False
+
+    names = {
+        item["name"]
+        for item in get_primus_specialties()
+        if item.get("name")
+    }
+    return message.text in names
+
+
+
+
+# ==========================================================
+# MUTAXASSISLIKLAR VA ULARNING MA'LUMOTLARI
+# ==========================================================
+
 specialties = {
     "Oftalmolog": {
         "complaints": [
@@ -272,95 +347,318 @@ specialties = {
 }
 
 
-# Shifokorlar menyusi
-doctors_menu = ReplyKeyboardMarkup(
-    keyboard=[
-        [
-            KeyboardButton(text="Oftalmolog"),
-            KeyboardButton(text="LOR")
-        ],
-        [
-            KeyboardButton(text="Terapevt"),
-            KeyboardButton(text="Xirurg")
-        ],
-        [
-            KeyboardButton(text="Kardiolog"),
-            KeyboardButton(text="Travmatolog")
-        ],
-        [
-            KeyboardButton(text="Pediatr"),
-            KeyboardButton(text="Urolog")
-        ],
-        [
-            KeyboardButton(text="Ginekolog"),
-            KeyboardButton(text="Nevrolog")
-        ],
-        [
-            KeyboardButton(text="⬅️ Bosh menyu")
+# ==========================================================
+# SHIFOKORLAR MENYUSI
+# ==========================================================
+
+def get_doctors_menu(language):
+    keyboard = []
+
+    specialty_keys = list(specialties.keys())
+
+    for index in range(0, len(specialty_keys), 2):
+        row = [
+            KeyboardButton(
+                text=get_specialty_name(key, language)
+            )
+            for key in specialty_keys[index:index + 2]
         ]
-    ],
-    resize_keyboard=True,
-    is_persistent=True,
-    input_field_placeholder="Mutaxassislikni tanlang..."
-)
 
+        keyboard.append(row)
 
-# Shifokorlar bo'limini ochish
-@router.message(F.text == "👨‍⚕️ Shifokorlar")
-async def show_doctors(message: Message):
-    await message.answer(
-        "SHIFOKORLAR BO'LIMI\n\n"
-        "Klinikamiz mutaxassisliklari bilan tanishing.\n"
-        "Kerakli yo'nalishni tanlang:",
-        reply_markup=doctors_menu
-    )
-
-
-# Tanlangan mutaxassislik haqida ma'lumot
-@router.message(F.text.in_(specialties.keys()))
-async def show_specialty_info(message: Message):
-    specialty = specialties[message.text]
-
-    text = (
-        f"{message.text.upper()}\n\n"
-        "Qaysi holatlarda murojaat qilish mumkin:\n"
-    )
-
-    for complaint in specialty["complaints"]:
-        text += f"• {complaint}\n"
-
-    text += "\nKLINIKA MUTAXASSISLARI\n\n"
-
-    for index, doctor in enumerate(specialty["doctors"], start=1):
-        text += (
-            f"{index}. {doctor['name']}\n"
-            f"Tajriba: {doctor['experience']}\n"
-            f"Qabul kunlari: {doctor['days']}\n"
-            f"Ish vaqti: {doctor['time']}\n"
-            f"Qabul narxi: {doctor['price']}\n\n"
+    keyboard.append([
+        KeyboardButton(
+            text=get_text(
+                language,
+                "back_main",
+                "⬅️ Bosh menyu"
+            )
         )
+    ])
 
-    text += (
-        "Eslatma: barcha ma'lumotlar demo loyiha uchun "
-        "namunaviy hisoblanadi."
+    return ReplyKeyboardMarkup(
+        keyboard=keyboard,
+        resize_keyboard=True,
+        is_persistent=True,
+        input_field_placeholder=get_text(
+            language,
+            "select_specialty_prompt",
+            "Mutaxassislikni tanlang..."
+        )
     )
 
-    await message.answer(
-        text,
-        reply_markup=doctors_menu
-    )
 
+# ==========================================================
+# SHIFOKORLAR BO'LIMINI OCHISH
+# ==========================================================
 
-# Bosh menyuga qaytish
-@router.message(F.text == "⬅️ Bosh menyu")
-async def back_to_main(message: Message):
-
+@router.message(get_text_filter("doctors"))
+async def show_doctors(message: Message):
+    language = get_user_language(message)
     clinic_id = getattr(message.bot, "clinic_id", None)
 
-    clinic_menu = get_main_menu(clinic_id)
+    doctors_title = get_text(
+        language,
+        "doctors_title",
+        "SHIFOKORLAR BO'LIMI"
+    )
+
+    select_prompt = get_text(
+        language,
+        "select_specialty_prompt",
+        "Kerakli yo'nalishni tanlang:"
+    )
+
+    # Faqat Primus: mutaxassisliklar PostgreSQL'dan olinadi.
+    if clinic_id == PRIMUS_CLINIC_ID:
+        primus_specialties = get_primus_specialties()
+
+        if not primus_specialties:
+            await message.answer(
+                "Hozircha mutaxassisliklar ro'yxati mavjud emas.",
+                reply_markup=get_main_menu(clinic_id, language)
+            )
+            return
+
+        reply_markup = get_primus_doctors_menu(language)
+
+    else:
+        # Compass va Meridian uchun avvalgi menyu saqlanadi.
+        reply_markup = get_doctors_menu(language)
+
 
     await message.answer(
-        "Asosiy menyuga qaytdingiz.\n"
-        "Kerakli bo'limni tanlang:",
+    f"{doctors_title}\n\n{select_prompt}",
+         reply_markup=reply_markup
+)
+
+# ==========================================================
+# TANLANGAN MUTAXASSISLIK HAQIDA MA'LUMOT
+# ==========================================================
+
+@router.message(is_primus_specialty)
+async def show_primus_specialty_info(message: Message):
+    language = get_user_language(message)
+    clinic_id = getattr(message.bot, "clinic_id", None)
+
+    # Qo'shimcha himoya: bu handler faqat Primus uchun.
+    if clinic_id != PRIMUS_CLINIC_ID:
+        return
+
+    specialty_name = message.text
+
+    columns, rows = get_doctors_by_specialty(
+        specialty_name,
+        clinic_id=PRIMUS_CLINIC_ID
+    )
+    doctors = [dict(zip(columns, row)) for row in rows]
+
+    specialists_title = get_text(language, "clinic_specialists", "KLINIKA MUTAXASSISLARI")
+    experience_label = get_text(language, "experience", "Tajriba")
+    days_label = get_text(language, "working_days", "Qabul kunlari")
+    time_label = get_text(language, "working_time", "Ish vaqti")
+    price_label = get_text(language, "consultation_price", "Qabul narxi")
+
+    # Primus shifokorlari diagnostika bo'limidagi kabi tartibli formatda.
+    response = f"🩺 {specialty_name.upper()}\n\n"
+
+    if not doctors:
+        response += "Hozircha bu yo'nalishda shifokor mavjud emas."
+    else:
+        response += f"👨‍⚕️ {specialists_title}\n\n"
+
+        for index, doctor in enumerate(doctors, start=1):
+            experience = doctor.get("experience")
+            price = doctor.get("consultation_price")
+            full_name = doctor.get("full_name") or "Ism ko'rsatilmagan"
+            experience_text = f"{experience} yil" if experience is not None else "Ko'rsatilmagan"
+            price_text = (
+                f"{float(price):,.0f}".replace(",", " ") + " so'm"
+                if price is not None else "Ko'rsatilmagan"
+            )
+            working_days = doctor.get("working_days") or "Ko'rsatilmagan"
+            working_hours = doctor.get("working_hours") or "Ko'rsatilmagan"
+
+            response += (
+                f"{index}. 👨‍⚕️ {full_name}\n\n"
+                f"💼 {experience_label}: {experience_text}\n"
+                f"📅 {days_label}: {working_days}\n"
+                f"🕒 {time_label}: {working_hours}\n"
+                f"💰 {price_label}: {price_text}\n"
+            )
+            if index < len(doctors):
+                response += "\n━━━━━━━━━━━━━━\n\n"
+
+    await message.answer(
+        response,
+        reply_markup=get_primus_doctors_menu(language)
+    )
+
+
+@router.message(get_specialty_filter())
+async def show_specialty_info(message: Message):
+    language = get_user_language(message)
+    clinic_id = getattr(message.bot, "clinic_id", None)
+
+    specialty_key = get_specialty_key(message.text)
+
+    if specialty_key not in specialties:
+        return
+
+    specialty = specialties[specialty_key]
+
+    # Compass demo (clinic_id=1): shifokorlar PostgreSQL bazasidan olinadi.
+    # Barcha klinikalar shifokorlarini PostgreSQL bazasidan olamiz.
+    if clinic_id is None:
+        doctors = []
+    else:
+        columns, rows = get_doctors_by_specialty(
+            specialty_key,
+            clinic_id=clinic_id
+        )
+
+        database_doctors = [
+            dict(zip(columns, row))
+            for row in rows
+        ]
+
+        doctors = []
+
+        for doctor in database_doctors:
+            experience = doctor.get("experience")
+            price = doctor.get("consultation_price")
+
+            if price is not None:
+                price_text = (
+                        f"{float(price):,.0f}".replace(",", " ")
+                        + " so'm"
+                )
+            else:
+                price_text = "Ko'rsatilmagan"
+
+            doctors.append({
+                "name": doctor.get("full_name") or "Ism ko'rsatilmagan",
+                "experience": (
+                    f"{experience} yil"
+                    if experience is not None
+                    else "Ko'rsatilmagan"
+                ),
+                "days": doctor.get("working_days") or "Ko'rsatilmagan",
+                "time": doctor.get("working_hours") or "Ko'rsatilmagan",
+                "price": price_text,
+            })
+
+    specialty_name = get_specialty_name(
+        specialty_key,
+        language
+    )
+
+    complaints_title = get_text(
+        language,
+        "complaints",
+        "Qaysi holatlarda murojaat qilish mumkin:"
+    )
+
+    specialists_title = get_text(
+        language,
+        "clinic_specialists",
+        "KLINIKA MUTAXASSISLARI"
+    )
+
+    experience_label = get_text(
+        language,
+        "experience",
+        "Tajriba"
+    )
+
+    days_label = get_text(
+        language,
+        "working_days",
+        "Qabul kunlari"
+    )
+
+    time_label = get_text(
+        language,
+        "working_time",
+        "Ish vaqti"
+    )
+
+    price_label = get_text(
+        language,
+        "consultation_price",
+        "Qabul narxi"
+    )
+
+    demo_note = get_text(
+        language,
+        "demo_note",
+        "Eslatma: barcha ma'lumotlar demo loyiha uchun namunaviy hisoblanadi."
+    )
+
+    response = (
+        f"{specialty_name.upper()}\n\n"
+        f"{complaints_title}\n"
+    )
+
+    # Shikoyatlar
+    for complaint in specialty["complaints"]:
+        response += f"• {complaint}\n"
+
+    response += f"\n{specialists_title}\n\n"
+
+    # Shifokorlar
+    if not doctors:
+        response += "Bu yo'nalishda hozircha shifokor mavjud emas.\n\n"
+    else:
+        for index, doctor in enumerate(doctors, start=1):
+            response += (
+                f"{index}. {doctor['name']}\n"
+                f"{experience_label}: {doctor['experience']}\n"
+                f"{days_label}: {doctor['days']}\n"
+                f"{time_label}: {doctor['time']}\n"
+                f"{price_label}: {doctor['price']}\n\n"
+            )
+
+    response += demo_note
+
+    await message.answer(
+        response,
+        reply_markup=get_doctors_menu(language)
+    )
+
+
+# ==========================================================
+# BOSH MENYUGA QAYTISH
+# ==========================================================
+
+@router.message(get_text_filter("back_main"))
+async def back_to_main(message: Message):
+    clinic_id = getattr(
+        message.bot,
+        "clinic_id",
+        None
+    )
+
+    language = get_user_language(message)
+
+    clinic_menu = get_main_menu(
+        clinic_id,
+        language
+    )
+
+    main_menu_text = get_text(
+        language,
+        "main_menu",
+        "Asosiy menyuga qaytdingiz."
+    )
+
+    select_prompt = get_text(
+        language,
+        "select_section",
+        "Kerakli bo'limni tanlang:"
+    )
+
+    await message.answer(
+        f"{main_menu_text}\n{select_prompt}",
         reply_markup=clinic_menu
     )

@@ -1,3 +1,4 @@
+
 from database import fetch_all_with_columns, fetch_one, get_connection
 
 
@@ -25,7 +26,17 @@ def get_clinic_by_id(clinic_id):
 
 
 # 3. Yangi klinika qo'shish (CREATE)
-def create_clinic(name, phone, address, working_hours):
+def create_clinic(
+    name,
+    phone,
+    address,
+    working_hours,
+    landmark=None,
+    google_maps_url=None,
+    yandex_maps_url=None,
+    latitude=None,
+    longitude=None
+):
     connection = get_connection()
 
     try:
@@ -35,15 +46,30 @@ def create_clinic(name, phone, address, working_hours):
                     name,
                     phone,
                     address,
-                    working_hours
+                    working_hours,
+                    landmark,
+                    google_maps_url,
+                    yandex_maps_url,
+                    latitude,
+                    longitude
                 )
-                VALUES (%s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
             """
 
             cursor.execute(
                 query,
-                (name, phone, address, working_hours)
+                (
+                    name,
+                    phone,
+                    address,
+                    working_hours,
+                    landmark,
+                    google_maps_url,
+                    yandex_maps_url,
+                    latitude,
+                    longitude
+                )
             )
 
             clinic_id = cursor.fetchone()[0]
@@ -60,7 +86,18 @@ def create_clinic(name, phone, address, working_hours):
 
 
 # 4. Klinikani tahrirlash (UPDATE)
-def update_clinic(clinic_id, name, phone, address, working_hours):
+def update_clinic(
+    clinic_id,
+    name,
+    phone,
+    address,
+    working_hours,
+    landmark=None,
+    google_maps_url=None,
+    yandex_maps_url=None,
+    latitude=None,
+    longitude=None
+):
     connection = get_connection()
 
     try:
@@ -71,13 +108,29 @@ def update_clinic(clinic_id, name, phone, address, working_hours):
                     name = %s,
                     phone = %s,
                     address = %s,
-                    working_hours = %s
+                    working_hours = %s,
+                    landmark = %s,
+                    google_maps_url = %s,
+                    yandex_maps_url = %s,
+                    latitude = %s,
+                    longitude = %s
                 WHERE id = %s
             """
 
             cursor.execute(
                 query,
-                (name, phone, address, working_hours, clinic_id)
+                (
+                    name,
+                    phone,
+                    address,
+                    working_hours,
+                    landmark,
+                    google_maps_url,
+                    yandex_maps_url,
+                    latitude,
+                    longitude,
+                    clinic_id
+                )
             )
 
             updated_rows = cursor.rowcount

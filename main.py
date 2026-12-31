@@ -1,3 +1,4 @@
+
 import asyncio
 import logging
 
@@ -6,6 +7,9 @@ from aiogram.filters import CommandStart
 from aiogram.types import Message
 
 from keyboards import get_main_menu
+
+# Yangi qabulga yozilish routeri
+from handlers.appointments import router as appointments_router
 
 from handlers.doctors import router as doctors_router
 from handlers.diagnostics import router as diagnostics_router
@@ -18,17 +22,23 @@ from handlers import treatment
 
 from repositories.clinic_settings_repository import (
     get_active_clinic_bots,
-    get_clinic_settings
+    get_clinic_settings,
 )
+
+from locales import uz
+
 
 logging.basicConfig(level=logging.INFO)
 
 dp = Dispatcher()
 
 
-# =========================
+# =====================================
 # ROUTERLARNI ULASH
-# =========================
+# =====================================
+
+# Qabulga yozilish routeri birinchi ulanadi.
+dp.include_router(appointments_router)
 
 dp.include_router(doctors_router)
 dp.include_router(diagnostics_router)
@@ -39,9 +49,11 @@ dp.include_router(clinic_info_router)
 dp.include_router(treatment.router)
 dp.include_router(ai_assistant_router)
 
-# =========================
+
+# =====================================
 # START HANDLER
-# =========================
+# HOZIRCHA FAQAT O'ZBEK LOTIN
+# =====================================
 
 @dp.message(CommandStart())
 async def start_handler(message: Message):
@@ -50,27 +62,36 @@ async def start_handler(message: Message):
 
     clinic_id = getattr(bot, "clinic_id", None)
 
-    clinic = get_clinic_settings(clinic_id) if clinic_id else None
+    if clinic_id is None:
+        await message.answer("Klinika aniqlanmadi.")
+        return
+
+    clinic = get_clinic_settings(clinic_id)
 
     if clinic:
         clinic_name = clinic[1]
     else:
         clinic_name = "Klinika"
 
-    # Klinikaga tegishli dinamik menyu
-    clinic_menu = get_main_menu(clinic_id)
+    # Barcha bemorlar uchun vaqtincha o'zbek lotin tili.
+    texts = uz.TEXTS
+
+    clinic_menu = get_main_menu(
+        clinic_id,
+        "uz"
+    )
 
     await message.answer(
-        f"🏥 {clinic_name} klinikasiga xush kelibsiz!\n\n"
-        "⚠️ Bu demo loyiha. Ma'lumotlar namunaviy.\n\n"
-        "Kerakli bo'limni tanlang:",
+        f"{texts['welcome'].format(clinic_name=clinic_name)}\n\n"
+        f"{texts['demo_warning']}\n\n"
+        f"{texts['select_section']}",
         reply_markup=clinic_menu
     )
 
 
-# =========================
+# =====================================
 # BARCHA BOTLARNI ISHGA TUSHIRISH
-# =========================
+# =====================================
 
 async def main():
 
@@ -90,7 +111,7 @@ async def main():
 
         bot = Bot(token=token)
 
-        # Klinikani botga biriktirish
+        # Klinikani botga biriktirish.
         bot.clinic_id = clinic_id
 
         bots.append(bot)

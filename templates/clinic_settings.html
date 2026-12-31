@@ -25,6 +25,8 @@
 
     <form method="POST" action="/clinic-settings/update">
 
+        <!-- KLINIKA NOMI -->
+
         <div style="margin-bottom: 18px;">
             <label><strong>Klinika nomi</strong></label>
             <input
@@ -36,6 +38,9 @@
             >
         </div>
 
+
+        <!-- TELEFON -->
+
         <div style="margin-bottom: 18px;">
             <label><strong>Telefon raqami</strong></label>
             <input
@@ -46,15 +51,104 @@
             >
         </div>
 
+
+        <!-- MANZIL -->
+
         <div style="margin-bottom: 18px;">
-            <label><strong>Klinika manzili</strong></label>
+            <label><strong>Klinikaning to'liq manzili</strong></label>
             <input
                 type="text"
                 name="address"
                 value="{{ clinic[3] or '' }}"
+                placeholder="Masalan: Toshkent shahri, Chilonzor tumani, ..."
                 style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
             >
         </div>
+
+
+        <!-- MO'LJAL -->
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Mo'ljal</strong></label>
+            <input
+                type="text"
+                name="landmark"
+                value="{{ clinic[8] or '' }}"
+                placeholder="Masalan: Chilonzor metro bekati yonida"
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+        </div>
+
+
+        <!-- GOOGLE MAPS -->
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Google Maps havolasi</strong></label>
+            <input
+                type="url"
+                name="google_maps_url"
+                value="{{ clinic[9] or '' }}"
+                placeholder="https://maps.google.com/..."
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+            <p style="color:#64748b; margin-top:6px; font-size:13px;">
+                Google Maps'dan klinikangiz joylashuvining havolasini kiriting.
+            </p>
+        </div>
+
+
+        <!-- YANDEX MAPS -->
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Yandex Maps havolasi</strong></label>
+            <input
+                type="url"
+                name="yandex_maps_url"
+                value="{{ clinic[10] or '' }}"
+                placeholder="https://yandex.uz/maps/..."
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+            <p style="color:#64748b; margin-top:6px; font-size:13px;">
+                Yandex Maps'dan klinikangiz joylashuvining havolasini kiriting.
+            </p>
+        </div>
+
+
+        <!-- LATITUDE -->
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Latitude (kenglik)</strong></label>
+            <input
+                type="number"
+                step="any"
+                min="-90"
+                max="90"
+                name="latitude"
+                value="{{ clinic[6] if clinic[6] is not none else '' }}"
+                placeholder="Masalan: 41.2995"
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+        </div>
+
+
+        <!-- LONGITUDE -->
+
+        <div style="margin-bottom: 18px;">
+            <label><strong>Longitude (uzunlik)</strong></label>
+            <input
+                type="number"
+                step="any"
+                min="-180"
+                max="180"
+                name="longitude"
+                value="{{ clinic[7] if clinic[7] is not none else '' }}"
+                placeholder="Masalan: 69.2401"
+                style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+        </div>
+
+
+        <!-- ISH VAQTI -->
 
         <div style="margin-bottom: 18px;">
             <label><strong>Ish vaqti</strong></label>
@@ -66,6 +160,9 @@
                 style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
             >
         </div>
+
+
+        <!-- SAQLASH -->
 
         <button
             type="submit"
@@ -317,25 +414,26 @@
 
     <!-- XATOLIK XABARLARI -->
 
-{% if bot_error == "invalid" %}
+    {% if bot_error == "invalid" %}
 
-    <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
-        ❌ Token noto'g'ri. Telegram tokenini tekshirib qayta kiriting.
-    </div>
+        <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
+            ❌ Token noto'g'ri. Telegram tokenini tekshirib qayta kiriting.
+        </div>
 
-{% elif bot_error == "empty" %}
+    {% elif bot_error == "empty" %}
 
-    <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
-        ❌ Token kiritilmadi.
-    </div>
+        <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
+            ❌ Token kiritilmadi.
+        </div>
 
-{% elif bot_error == "duplicate" %}
+    {% elif bot_error == "duplicate" %}
 
-    <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
-        ❌ Bu Telegram bot boshqa klinikaga ulangan. Har bir klinika o'z botiga ega bo'lishi kerak.
-    </div>
+        <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; margin-bottom:20px;">
+            ❌ Bu Telegram bot boshqa klinikaga ulangan. Har bir klinika o'z botiga ega bo'lishi kerak.
+        </div>
 
-{% endif %}
+    {% endif %}
+
 
     <!-- MUVAFFAQIYAT XABARLARI -->
 
@@ -360,15 +458,15 @@
 
         <div style="margin-bottom:20px;">
 
-          <label>
-            <strong>
-               {% if bot_settings[7] %}
-                   🔑 Yangi Telegram Bot Token
-               {% else %}
-                   🔑 Telegram Bot Token
-               {% endif %}
-            </strong>
-          </label>
+            <label>
+                <strong>
+                    {% if bot_settings[7] %}
+                        🔑 Yangi Telegram Bot Token
+                    {% else %}
+                        🔑 Telegram Bot Token
+                    {% endif %}
+                </strong>
+            </label>
 
             <input
                 type="password"
@@ -379,13 +477,14 @@
                 style="width:100%; padding:12px; margin-top:8px; border:1px solid #cbd5e1; border-radius:8px;"
             >
 
-           <p style="color:#64748b; margin-top:8px; font-size:14px;">
-              {% if bot_settings[7] %}
-                  Yangi token kiritilsa, hozirgi bot tokeni almashtiriladi.
-              {% else %}
-                  Token maxfiy saqlanadi va bazada shifrlangan holda saqlanadi.
-              {% endif %}
-           </p>
+            <p style="color:#64748b; margin-top:8px; font-size:14px;">
+                {% if bot_settings[7] %}
+                    Yangi token kiritilsa, hozirgi bot tokeni almashtiriladi.
+                {% else %}
+                    Token maxfiy saqlanadi va bazada shifrlangan holda saqlanadi.
+                {% endif %}
+            </p>
+
         </div>
 
         <button

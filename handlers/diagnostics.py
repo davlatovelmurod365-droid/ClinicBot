@@ -5,11 +5,38 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
     KeyboardButton
 )
+from decimal import Decimal
 
 from keyboards import get_main_menu
 from repositories.diagnostics_repository import get_all_diagnostics
 
+from services.translation_service import (
+    get_text,
+    get_text_filter,
+    get_user_language,
+    LOCALES,
+)
+
 router = Router()
+
+
+# =====================================
+# TARJIMA YORDAMCHISI
+# =====================================
+
+def tr(language, key, fallback):
+    return get_text(language, key, fallback)
+
+
+def localized_values(key, fallback_values):
+    values = {
+        locale.TEXTS[key]
+        for locale in LOCALES.values()
+        if key in locale.TEXTS
+    }
+
+    values.update(fallback_values)
+    return values
 
 
 # =====================================
@@ -29,8 +56,7 @@ def load_diagnostics(clinic_id):
 # DIAGNOSTIKA MENYUSINI YARATISH
 # =====================================
 
-def create_diagnostics_menu(diagnostics):
-
+def create_diagnostics_menu(diagnostics, language="uz"):
     keyboard = []
     row = []
 
@@ -38,6 +64,8 @@ def create_diagnostics_menu(diagnostics):
         diagnostic_id = item["id"]
         name = item["name"]
 
+        # Xizmat nomi bazadan qanday kiritilgan bo'lsa,
+        # shunday ko'rsatiladi.
         button_text = f"🩻 {diagnostic_id} | {name}"
 
         row.append(KeyboardButton(text=button_text))
@@ -50,14 +78,20 @@ def create_diagnostics_menu(diagnostics):
         keyboard.append(row)
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Bosh menyu")
+        KeyboardButton(
+            text=tr(language, "back_main", "⬅️ Bosh menyu")
+        )
     ])
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Diagnostika xizmatini tanlang..."
+        input_field_placeholder=tr(
+            language,
+            "select_test",
+            "Diagnostika xizmatini tanlang..."
+        )
     )
 
 
@@ -65,14 +99,15 @@ def create_diagnostics_menu(diagnostics):
 # DIAGNOSTIKA BO'LIMINI OCHISH
 # =====================================
 
-@router.message(F.text == "🔬 Diagnostika")
+@router.message(get_text_filter("diagnostics"))
 async def diagnostics_handler(message: Message):
-
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
         await message.answer(
-            "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            tr(language, "clinic_not_found",
+               "Klinika ma'lumotlarini aniqlab bo'lmadi.")
         )
         return
 
@@ -83,21 +118,43 @@ async def diagnostics_handler(message: Message):
         print(f"Diagnostika ma'lumotlarini olish xatosi: {e}")
 
         await message.answer(
-            "Diagnostika ma'lumotlarini olishda xatolik yuz berdi."
+            tr(
+                language,
+                "language_error",
+                "Diagnostika ma'lumotlarini olishda xatolik yuz berdi."
+            )
         )
         return
 
     if not diagnostics:
         await message.answer(
-            "Hozircha ushbu klinikada diagnostika xizmatlari mavjud emas.",
-            reply_markup=create_diagnostics_menu([])
+            tr(
+                language,
+                "no_results",
+                "Hozircha ushbu klinikada diagnostika xizmatlari mavjud emas."
+            ),
+            reply_markup=create_diagnostics_menu([], language)
         )
         return
 
+    title = tr(
+        language,
+        "diagnostics",
+        "🔬 DIAGNOSTIKA BO'LIMI"
+    )
+
+    prompt = tr(
+        language,
+        "select_test",
+        "Kerakli tekshiruv xizmatini tanlang:"
+    )
+
     await message.answer(
-        "🔬 DIAGNOSTIKA BO'LIMI\n\n"
-        "Kerakli tekshiruv xizmatini tanlang:",
-        reply_markup=create_diagnostics_menu(diagnostics)
+        f"{title}\n\n{prompt}",
+        reply_markup=create_diagnostics_menu(
+            diagnostics,
+            language
+        )
     )
 
 
@@ -107,12 +164,13 @@ async def diagnostics_handler(message: Message):
 
 @router.message(F.text.startswith("🩻 "))
 async def diagnostic_detail_handler(message: Message):
-
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
     if clinic_id is None:
         await message.answer(
-            "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            tr(language, "clinic_not_found",
+               "Klinika ma'lumotlarini aniqlab bo'lmadi.")
         )
         return
 
@@ -136,10 +194,19 @@ async def diagnostic_detail_handler(message: Message):
 
         if item is None:
             await message.answer(
-                "Bu diagnostika xizmati topilmadi yoki o'chirilgan."
+                tr(
+                    language,
+                    "not_specified",
+                    "Bu diagnostika xizmati topilmadi yoki o'chirilgan."
+                ),
+                reply_markup=create_diagnostics_menu(
+                    diagnostics,
+                    language
+                )
             )
             return
 
+        # Klinikaga tegishli ma'lumotlar tarjima qilinmaydi.
         name = item.get("name") or "Ko'rsatilmagan"
         category = item.get("category") or "Ko'rsatilmagan"
         description = item.get("description") or "Ma'lumot kiritilmagan"
@@ -149,37 +216,45 @@ async def diagnostic_detail_handler(message: Message):
 
         if price is not None:
             try:
-                from decimal import Decimal
-
                 price_value = f"{Decimal(str(price)):,.2f}"
                 price_value = price_value.rstrip("0").rstrip(".")
                 price_value = price_value.replace(",", " ")
-
                 price_text = f"{price_value} so'm"
-
             except Exception:
                 price_text = f"{price} so'm"
         else:
             price_text = "Ko'rsatilmagan"
 
-        text = (
+        category_label = tr(language, "category", "Kategoriya")
+        description_label = tr(language, "description", "Tavsif")
+        preparation_label = tr(language, "preparation", "Tayyorlanish")
+        price_label = tr(language, "consultation_price", "Narxi")
+
+        response = (
             f"🔬 {name}\n\n"
-            f"📂 Kategoriya: {category}\n\n"
-            f"📌 Tavsif:\n{description}\n\n"
-            f"📋 Tayyorlanish:\n{preparation}\n\n"
-            f"💰 Narxi: {price_text}"
+            f"⚕️ {category_label}: {category}\n\n"
+            f"📌 {description_label}:\n{description}\n\n"
+            f"📋 {preparation_label}:\n{preparation}\n\n"
+            f"💰 {price_label}: {price_text}"
         )
 
         await message.answer(
-            text,
-            reply_markup=create_diagnostics_menu(diagnostics)
+            response,
+            reply_markup=create_diagnostics_menu(
+                diagnostics,
+                language
+            )
         )
 
     except Exception as e:
         print(f"Diagnostika ma'lumotini chiqarish xatosi: {e}")
 
         await message.answer(
-            "Diagnostika ma'lumotini chiqarishda xatolik yuz berdi."
+            tr(
+                language,
+                "language_error",
+                "Diagnostika ma'lumotini chiqarishda xatolik yuz berdi."
+            )
         )
 
 
@@ -187,14 +262,26 @@ async def diagnostic_detail_handler(message: Message):
 # BOSH MENYUGA QAYTISH
 # =====================================
 
-@router.message(F.text == "⬅️ Bosh menyu")
-async def back_to_main(message: Message):
-
+@router.message(get_text_filter("back_main"))
+async def diagnostics_back_to_main(message: Message):
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
-    clinic_menu = get_main_menu(clinic_id)
+    clinic_menu = get_main_menu(clinic_id, language)
+
+    main_menu_text = tr(
+        language,
+        "main_menu",
+        "Bosh menyuga qaytdingiz."
+    )
+
+    select_prompt = tr(
+        language,
+        "select_section",
+        "Kerakli bo'limni tanlang:"
+    )
 
     await message.answer(
-        "Bosh menyuga qaytdingiz. Kerakli bo'limni tanlang:",
+        f"{main_menu_text}\n{select_prompt}",
         reply_markup=clinic_menu
     )

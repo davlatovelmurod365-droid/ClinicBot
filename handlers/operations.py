@@ -2,29 +2,79 @@
 from decimal import Decimal, InvalidOperation
 
 from aiogram import Router, F
-from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import (
+    Message,
+    ReplyKeyboardMarkup,
+    KeyboardButton
+)
 
 from keyboards import get_main_menu
 from repositories.operations_repository import get_all_operations
 
+from services.translation_service import (
+    get_text,
+    get_text_filter,
+    get_user_language,
+)
+
 router = Router()
 
 
-def format_price(price):
-    """Narxni o'qishga qulay ko'rinishga keltirish."""
+# =====================================
+# TARJIMA YORDAMCHISI
+# =====================================
+
+def tr(language, key, fallback):
+    return get_text(language, key, fallback)
+
+
+def get_category_back_text(language):
+    translations = {
+        "uz": "⬅️ Kategoriyalarga qaytish",
+        "uz_cyrl": "⬅️ Категорияларга қайтиш",
+        "ru": "⬅️ Назад к категориям",
+    }
+
+    return translations.get(language, translations["uz"])
+
+
+def get_category_back_filter():
+    return F.text.in_([
+        "⬅️ Kategoriyalarga qaytish",
+        "⬅️ Категорияларга қайтиш",
+        "⬅️ Назад к категориям",
+    ])
+
+
+# =====================================
+# NARXNI FORMATLASH
+# =====================================
+
+def format_price(price, language="uz"):
     if price is None:
-        return "Narx belgilanmagan"
+        return tr(language, "not_specified", "Narx belgilanmagan")
 
     try:
         amount = Decimal(str(price))
         formatted = f"{amount:,.0f}".replace(",", " ")
-        return f"{formatted} so'm"
+
+        currency = {
+            "uz": "so'm",
+            "uz_cyrl": "сўм",
+            "ru": "сум",
+        }.get(language, "so'm")
+
+        return f"{formatted} {currency}"
+
     except (InvalidOperation, ValueError, TypeError):
         return str(price)
 
 
+# =====================================
+# BAZADAN OPERATSIYALARNI OLISH
+# =====================================
+
 def load_operations(clinic_id):
-    """Bazadan faqat kerakli klinikaning operatsiyalarini olish."""
     if clinic_id is None:
         return []
 
@@ -33,14 +83,25 @@ def load_operations(clinic_id):
     if not rows:
         return []
 
-    return [dict(zip(columns, row)) for row in rows]
+    return [
+        dict(zip(columns, row))
+        for row in rows
+    ]
 
+
+# =====================================
+# KATEGORIYANI ANIQLASH
+# =====================================
 
 def get_category(operation):
     return operation.get("category") or "Boshqa operatsiyalar"
 
 
-def make_categories_keyboard(operations):
+# =====================================
+# KATEGORIYALAR MENYUSI
+# =====================================
+
+def make_categories_keyboard(operations, language="uz"):
     categories = sorted({
         get_category(operation)
         for operation in operations
@@ -50,78 +111,171 @@ def make_categories_keyboard(operations):
 
     for index in range(0, len(categories), 2):
         row = [
-            KeyboardButton(text=f"📂 {category}")
+            KeyboardButton(text=f"⚕️ {category}")
             for category in categories[index:index + 2]
         ]
+
         keyboard.append(row)
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Bosh menyu")
+        KeyboardButton(
+            text=tr(language, "back_main", "⬅️ Bosh menyu")
+        )
     ])
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Operatsiya yo'nalishini tanlang..."
+        input_field_placeholder=tr(
+            language,
+            "select_test",
+            "Operatsiya yo'nalishini tanlang..."
+        )
     )
 
 
-def make_operations_keyboard(operations):
+# =====================================
+# OPERATSIYALAR MENYUSI
+# =====================================
+
+def make_operations_keyboard(operations, language="uz"):
     keyboard = []
 
     for operation in operations:
         button_text = (
             f"🏥 {operation['id']} | {operation['name']}"
         )
+
         keyboard.append([
             KeyboardButton(text=button_text)
         ])
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Kategoriyalarga qaytish")
+        KeyboardButton(
+            text=get_category_back_text(language)
+        )
     ])
 
     keyboard.append([
-        KeyboardButton(text="⬅️ Bosh menyu")
+        KeyboardButton(
+            text=tr(language, "back_main", "⬅️ Bosh menyu")
+        )
     ])
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Operatsiyani tanlang..."
+        input_field_placeholder=tr(
+            language,
+            "select_test",
+            "Operatsiyani tanlang..."
+        )
     )
 
 
-# 1. Operatsiyalar bo'limini ochish
-@router.message(F.text == "🏥 Operatsiyalar")
+# =====================================
+# 1. OPERATSIYALAR BO'LIMINI OCHISH
+# =====================================
+
+@router.message(get_text_filter("operations"))
 async def operations_handler(message: Message):
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
-    operations = load_operations(clinic_id)
-
-    if not operations:
+    if clinic_id is None:
         await message.answer(
-            "Hozircha operatsiyalar ro'yxati mavjud emas.",
-            reply_markup=get_main_menu(clinic_id)
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
         )
         return
 
+    try:
+        operations = load_operations(clinic_id)
+
+    except Exception as e:
+        print(f"Operatsiyalarni olish xatosi: {e}")
+
+        await message.answer(
+            tr(
+                language,
+                "language_error",
+                "Operatsiyalarni olishda xatolik yuz berdi."
+            )
+        )
+        return
+
+    if not operations:
+        await message.answer(
+            tr(
+                language,
+                "no_results",
+                "Hozircha operatsiyalar ro'yxati mavjud emas."
+            ),
+            reply_markup=get_main_menu(clinic_id, language)
+        )
+        return
+
+    title = tr(
+        language,
+        "operations",
+        "🏥 OPERATSIYALAR BO'LIMI"
+    )
+
+    prompt = tr(
+        language,
+        "select_test",
+        "Kerakli yo'nalishni tanlang:"
+    )
+
     await message.answer(
-        "🏥 OPERATSIYALAR BO'LIMI\n\n"
-        "Kerakli yo'nalishni tanlang:",
-        reply_markup=make_categories_keyboard(operations)
+        f"{title}\n\n{prompt}",
+        reply_markup=make_categories_keyboard(
+            operations,
+            language
+        )
     )
 
 
-# 2. Tanlangan kategoriyadagi operatsiyalar
-@router.message(F.text.startswith("📂 "))
+# =====================================
+# 2. TANLANGAN KATEGORIYADAGI OPERATSIYALAR
+# =====================================
+
+@router.message(F.text.startswith("⚕️ "))
 async def operation_category_handler(message: Message):
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
 
-    selected_category = message.text[2:]
-    operations = load_operations(clinic_id)
+    if clinic_id is None:
+        await message.answer(
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
+        )
+        return
+
+    selected_category = message.text.removeprefix("⚕️ ").strip()
+
+    try:
+        operations = load_operations(clinic_id)
+
+    except Exception as e:
+        print(f"Operatsiya kategoriyasini olish xatosi: {e}")
+
+        await message.answer(
+            tr(
+                language,
+                "language_error",
+                "Operatsiyalarni olishda xatolik yuz berdi."
+            )
+        )
+        return
 
     category_operations = [
         operation
@@ -131,22 +285,51 @@ async def operation_category_handler(message: Message):
 
     if not category_operations:
         await message.answer(
-            "Bu yo'nalishda hozircha operatsiyalar mavjud emas.",
-            reply_markup=make_categories_keyboard(operations)
+            tr(
+                language,
+                "no_results",
+                "Bu yo'nalishda hozircha operatsiyalar mavjud emas."
+            ),
+            reply_markup=make_categories_keyboard(
+                operations,
+                language
+            )
         )
         return
 
+    prompt = tr(
+        language,
+        "select_test",
+        "Kerakli operatsiyani tanlang:"
+    )
+
     await message.answer(
-        f"🏥 {selected_category}\n\n"
-        "Kerakli operatsiyani tanlang:",
-        reply_markup=make_operations_keyboard(category_operations)
+        f"⚕️ {selected_category}\n\n{prompt}",
+        reply_markup=make_operations_keyboard(
+            category_operations,
+            language
+        )
     )
 
 
-# 3. Tanlangan operatsiya haqida ma'lumot
-@router.message(F.text.regexp(r"^🏥 \d+ \| "))
+# =====================================
+# 3. TANLANGAN OPERATSIYA HAQIDA MA'LUMOT
+# =====================================
+
+@router.message(F.text.regexp(r"^🏥 \d+ \|"))
 async def operation_detail_handler(message: Message):
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
+
+    if clinic_id is None:
+        await message.answer(
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
+        )
+        return
 
     try:
         operation_id = int(
@@ -154,14 +337,29 @@ async def operation_detail_handler(message: Message):
             .replace("🏥", "")
             .strip()
         )
+
     except (ValueError, IndexError):
         return
 
-    operations = load_operations(clinic_id)
+    try:
+        operations = load_operations(clinic_id)
+
+    except Exception as e:
+        print(f"Operatsiyalarni olish xatosi: {e}")
+
+        await message.answer(
+            tr(
+                language,
+                "language_error",
+                "Operatsiyalarni olishda xatolik yuz berdi."
+            )
+        )
+        return
 
     operation = next(
         (
-            item for item in operations
+            item
+            for item in operations
             if item["id"] == operation_id
         ),
         None
@@ -169,64 +367,156 @@ async def operation_detail_handler(message: Message):
 
     if operation is None:
         await message.answer(
-            "Operatsiya topilmadi yoki mavjud emas."
+            tr(
+                language,
+                "not_specified",
+                "Operatsiya topilmadi yoki mavjud emas."
+            ),
+            reply_markup=make_categories_keyboard(
+                operations,
+                language
+            )
         )
         return
 
+    # Klinikaga tegishli ma'lumotlar tarjima qilinmaydi.
     name = operation.get("name") or "Noma'lum"
     category = get_category(operation)
     description = operation.get("description") or "Ma'lumot kiritilmagan"
     duration = operation.get("duration") or "Belgilanmagan"
     preparation = operation.get("preparation") or "Ma'lumot kiritilmagan"
-    price = format_price(operation.get("price"))
+    price = format_price(operation.get("price"), language)
 
-    text = (
+    category_label = tr(language, "category", "Yo'nalish")
+    description_label = tr(language, "description", "Ma'lumot")
+    preparation_label = tr(language, "preparation", "Tayyorgarlik")
+    duration_label = tr(language, "duration", "Davomiyligi")
+    price_label = tr(language, "consultation_price", "Narxi")
+
+    warning = {
+        "uz": (
+            "⚠️ Operatsiya zarurati, xavflari, tayyorgarligi "
+            "va yakuniy narxi shifokor ko'rigidan so'ng belgilanadi."
+        ),
+        "uz_cyrl": (
+            "⚠️ Операция зарурати, хавфлари, тайёргарлиги "
+            "ва якуний нархи шифокор кўригидан сўнг белгиланади."
+        ),
+        "ru": (
+            "⚠️ Необходимость операции, риски, подготовка "
+            "и окончательная стоимость определяются после осмотра врача."
+        ),
+    }.get(language)
+
+    response = (
         f"🏥 {name}\n\n"
-        f"📂 Yo'nalish: {category}\n\n"
-        f"📌 Ma'lumot:\n{description}\n\n"
-        f"📋 Tayyorgarlik:\n{preparation}\n\n"
-        f"⏱ Davomiyligi: {duration}\n\n"
-        f"💰 Narxi: {price}\n\n"
-        "⚠️ Operatsiya zarurati, xavflari, tayyorgarligi "
-        "va yakuniy narxi shifokor ko'rigidan so'ng belgilanadi."
+        f"⚕️ {category_label}: {category}\n\n"
+        f"📌 {description_label}:\n{description}\n\n"
+        f"📋 {preparation_label}:\n{preparation}\n\n"
+        f"⏱ {duration_label}: {duration}\n\n"
+        f"💰 {price_label}: {price}\n\n"
+        f"{warning}"
     )
 
+    category_operations = [
+        item
+        for item in operations
+        if get_category(item) == category
+    ]
+
     await message.answer(
-        text,
+        response,
         reply_markup=make_operations_keyboard(
-            [
-                item for item in operations
-                if get_category(item) == category
-            ]
+            category_operations,
+            language
         )
     )
 
 
-# 4. Kategoriyalar ro'yxatiga qaytish
-@router.message(F.text == "⬅️ Kategoriyalarga qaytish")
+# =====================================
+# 4. KATEGORIYALAR RO'YXATIGA QAYTISH
+# =====================================
+
+@router.message(get_category_back_filter())
 async def back_to_categories(message: Message):
     clinic_id = getattr(message.bot, "clinic_id", None)
-    operations = load_operations(clinic_id)
+    language = get_user_language(message)
 
-    if not operations:
+    if clinic_id is None:
         await message.answer(
-            "Operatsiyalar ro'yxati hozircha bo'sh.",
-            reply_markup=get_main_menu(clinic_id)
+            tr(
+                language,
+                "clinic_not_found",
+                "Klinika ma'lumotlarini aniqlab bo'lmadi."
+            )
         )
         return
 
+    try:
+        operations = load_operations(clinic_id)
+
+    except Exception as e:
+        print(f"Kategoriyalarni olish xatosi: {e}")
+
+        await message.answer(
+            tr(
+                language,
+                "language_error",
+                "Kategoriyalarni olishda xatolik yuz berdi."
+            )
+        )
+        return
+
+    if not operations:
+        await message.answer(
+            tr(
+                language,
+                "no_results",
+                "Operatsiyalar ro'yxati hozircha bo'sh."
+            ),
+            reply_markup=get_main_menu(clinic_id, language)
+        )
+        return
+
+    prompt = tr(
+        language,
+        "select_test",
+        "Kerakli operatsiya yo'nalishini tanlang:"
+    )
+
     await message.answer(
-        "Kerakli operatsiya yo'nalishini tanlang:",
-        reply_markup=make_categories_keyboard(operations)
+        prompt,
+        reply_markup=make_categories_keyboard(
+            operations,
+            language
+        )
     )
 
 
-# 5. Bosh menyuga qaytish
-@router.message(F.text == "⬅️ Bosh menyu")
+# =====================================
+# 5. BOSH MENYUGA QAYTISH
+# =====================================
+
+@router.message(get_text_filter("back_main"))
 async def back_to_main(message: Message):
     clinic_id = getattr(message.bot, "clinic_id", None)
+    language = get_user_language(message)
+
+    clinic_menu = get_main_menu(clinic_id, language)
+
+    main_menu_text = tr(
+        language,
+        "main_menu",
+        "Bosh menyuga qaytdingiz."
+    )
+
+    select_prompt = tr(
+        language,
+        "select_section",
+        "Kerakli bo'limni tanlang:"
+    )
 
     await message.answer(
-        "Bosh menyuga qaytdingiz. Kerakli bo'limni tanlang:",
-        reply_markup=get_main_menu(clinic_id)
+        f"{main_menu_text}\n{select_prompt}",
+        reply_markup=clinic_menu
     )
