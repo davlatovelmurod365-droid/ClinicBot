@@ -92,7 +92,9 @@ Hozirgi yozuvlar soni:
 | Demo to'lov | PARTIALLY DONE | pul yechilmaydi, bemorga demo ekani yoziladi |
 | Haqiqiy to'lov | BLOCKED | provayder (Click, Payme va h.k.) va kalitlari kerak |
 | AI yordamchi | NEEDS TESTING | kod bor; Gemini'ga so'rov yuborilmadi, chunki xarajat bo'lishi mumkin |
-| Backup, deployment | NOT DONE | |
+| Backup | PARTIALLY DONE | 7-bo'limga qarang |
+| Demo rejimi va sinov boti | NEEDS TESTING | `python demo.py panel` sinaldi; `python demo.py bot` uchun yangi bot tokeni kerak |
+| Deployment | NOT DONE | |
 
 ## 5. 7-bo'limdagi savollarga javob (6-dekabr fayllari)
 
@@ -162,10 +164,11 @@ Bazadagi 4 ta natija (ID 2, 3, 4, 6) o'zgartirilmadi. Ularni endi hech bir klini
 | Tokenlarni saqlash | DONE | Fernet bilan shifrlangan |
 | Maxfiy ma'lumot Git'da | DONE | tekshirildi, topilmadi; `.env` Git'ga kirmaydi |
 | Session | PARTIALLY DONE | https'ga o'tganda `SESSION_HTTPS_ONLY=true` qilinadi |
-| Logging | PARTIALLY DONE | ko'p joyda hali `print` |
+| Logging | DONE | `logs/panel.log`, `logs/bot.log`; tokenlar va bazadagi qator tafsilotlari yashiriladi |
+| Xatolarni boshqarish | DONE | panelda xato raqami, botda uch tildagi tushunarli xabar chiqadi; tafsilot logga yoziladi |
 | Baza foydalanuvchisi huquqlari | NEEDS TESTING | dastur uchun cheklangan alohida foydalanuvchi tavsiya qilinadi |
-| Harakatlar jurnali (kim nimani o'zgartirdi) | NOT DONE | |
-| Backup | NOT DONE | pilotdan oldin shart |
+| Harakatlar jurnali (kim nimani o'zgartirdi) | DONE | `logs/audit.log`: kim, qachon, qaysi yozuv. Eski va yangi qiymatlar yozilmaydi |
+| Backup | PARTIALLY DONE | `python backup.py`; test bazasida nusxa olinib, qayta tiklandi. Haqiqiy bazadan hali nusxa olinmagan, kunlik avtomatik ishga tushirish sozlanmagan |
 
 ## 8. Roadmap
 
@@ -183,7 +186,7 @@ Bazadagi 4 ta natija (ID 2, 3, 4, 6) o'zgartirilmadi. Ularni endi hech bir klini
 | 10 | To'lov uchun umumiy tuzilma; provayder tanlangach ulash | PENDING, ulash BLOCKED |
 | 11 | Baza migrationlari, indexlar, cheklovlar | PENDING |
 | 12 | Panel dizayni, mobil ko'rinish, statistika | PENDING |
-| 13 | Backup, logging, harakatlar jurnali | PENDING |
+| 13 | Backup, logging, harakatlar jurnali | DONE, kunlik backup jadvali PENDING |
 | 14 | Server uchun konfiguratsiya va hujjat | PENDING |
 | 15 | AI: xarajat limiti, ko'p tillilik, hisobotlar | PENDING |
 
@@ -191,7 +194,7 @@ Bazadagi 4 ta natija (ID 2, 3, 4, 6) o'zgartirilmadi. Ularni endi hech bir klini
 
 | Bosqich | Natija |
 |---|---|
-| Oxirgi holat | 86 ta testning hammasi o'tdi |
+| Oxirgi holat | 93 ta testning hammasi o'tdi |
 | Haqiqiy server, test bazasi bilan | login, forma, 404 sahifasi va begona saytdan himoya ishladi |
 | Haqiqiy baza, faqat o'qish | AI konteksti 3 klinikada, 49 ta ish jadvali va 3 ta token o'qildi |
 

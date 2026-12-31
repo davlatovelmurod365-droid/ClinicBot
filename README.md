@@ -121,7 +121,32 @@ Telegram bots (connects every active clinic bot):
 python main.py
 ```
 
-### 8. Run the tests
+### 8. Demo mode and test bot
+
+Uses its own `clinicbot_demo` database with invented data. Clinic bots and
+clinic data are not touched. For the bot, create a new bot in BotFather and put
+its token in `.env` as `TEST_BOT_TOKEN`.
+
+```bash
+python demo.py bot
+python demo.py panel
+```
+
+### 9. Backup
+
+```bash
+python backup.py
+python backup.py restore backups/FILE.dump new_database_name
+```
+
+Restore always creates a new database. Keep `ENCRYPTION_KEY` in a separate safe
+place: without it the bot tokens in a backup cannot be opened.
+
+### 10. Logs
+
+`logs/panel.log`, `logs/bot.log` and `logs/audit.log` (who changed what in the panel).
+
+### 11. Run the tests
 
 Tests use a separate database named `clinicbot_test`, never the real one.
 

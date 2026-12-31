@@ -17,6 +17,8 @@ def get_connection():
         dbname=DB_NAME,
         user=DB_USER,
         password=DB_PASSWORD,
+        # Baza javob bermasa, dastur uzoq qotib qolmasligi uchun
+        connect_timeout=5,
     )
 
 

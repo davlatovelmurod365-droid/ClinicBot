@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal, InvalidOperation
 
 from aiogram import Router, F
@@ -16,6 +17,8 @@ from services.translation_service import (
     get_user_language,
     LOCALES,
 )
+
+logger = logging.getLogger(__name__)
 
 router = Router()
 
@@ -192,8 +195,8 @@ async def laboratory_handler(message: Message):
     try:
         laboratory = load_laboratory(clinic_id)
 
-    except Exception as e:
-        print(f"Laboratoriya ma'lumotlarini olish xatosi: {e}")
+    except Exception:
+        logger.exception("Laboratoriya ma'lumotlarini olish xatosi")
 
         await message.answer(
             tr(
@@ -260,8 +263,8 @@ async def laboratory_category_handler(message: Message):
     try:
         laboratory = load_laboratory(clinic_id)
 
-    except Exception as e:
-        print(f"Laboratoriya kategoriyasini olish xatosi: {e}")
+    except Exception:
+        logger.exception("Laboratoriya kategoriyasini olish xatosi")
 
         await message.answer(
             tr(
@@ -397,8 +400,8 @@ async def laboratory_analysis_detail(message: Message):
             )
         )
 
-    except Exception as e:
-        print(f"Laboratoriya tahlilini chiqarish xatosi: {e}")
+    except Exception:
+        logger.exception("Laboratoriya tahlilini chiqarish xatosi")
 
         await message.answer(
             tr(
@@ -445,8 +448,8 @@ async def laboratory_categories_back(message: Message):
             )
         )
 
-    except Exception as e:
-        print(f"Kategoriyalarga qaytish xatosi: {e}")
+    except Exception:
+        logger.exception("Kategoriyalarga qaytish xatosi")
 
         await message.answer(
             tr(

@@ -3,9 +3,9 @@ import asyncio
 import logging
 
 from aiogram import Bot, Dispatcher
-from aiogram.exceptions import TelegramUnauthorizedError
+from aiogram.exceptions import TelegramForbiddenError, TelegramUnauthorizedError
 from aiogram.filters import CommandStart
-from aiogram.types import Message
+from aiogram.types import ErrorEvent, Message
 from aiogram.utils.token import TokenValidationError
 
 from keyboards import get_main_menu
@@ -28,10 +28,11 @@ from repositories.clinic_settings_repository import (
     get_clinic_settings,
 )
 
-from services.translation_service import LOCALES, get_user_language
+from logging_setup import setup_logging
+from services.translation_service import LOCALES, get_text, get_user_language
 
 
-logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 dp = Dispatcher()
 
@@ -125,15 +126,48 @@ async def start_handler(message: Message):
 
 
 # =====================================
+# KUTILMAGAN XATOLAR
+# =====================================
+
+@dp.errors()
+async def unexpected_error(event: ErrorEvent):
+    """Xato logga yoziladi, bemor esa javobsiz qolmaydi."""
+    message = event.update.message
+    clinic_id = getattr(message.bot, "clinic_id", None) if message else None
+
+    # Bemor botni bloklagan: bu dastur xatosi emas.
+    if isinstance(event.exception, TelegramForbiddenError):
+        logger.info("Bemor botni bloklagan (Clinic ID: %s)", clinic_id)
+        return True
+
+    logger.error(
+        "Botda kutilmagan xato (Clinic ID: %s)", clinic_id,
+        exc_info=event.exception,
+    )
+
+    if message:
+        try:
+            await message.answer(
+                get_text(get_user_language(message), "unexpected_error")
+            )
+        except Exception:
+            logger.exception("Xato haqida xabar yuborilmadi")
+
+    return True
+
+
+# =====================================
 # BARCHA BOTLARNI ISHGA TUSHIRISH
 # =====================================
 
-async def main():
+async def main(clinic_bots_data=None):
+    """clinic_bots_data berilmasa, bazadagi faol klinika botlari ulanadi."""
 
-    clinic_bots_data = get_active_clinic_bots()
+    if clinic_bots_data is None:
+        clinic_bots_data = get_active_clinic_bots()
 
     if not clinic_bots_data:
-        print("❌ DB da faol botlar topilmadi!")
+        logger.error("Bazada faol botlar topilmadi!")
         return
 
     bots = []
@@ -149,8 +183,10 @@ async def main():
             bot = Bot(token=token)
             await bot.get_me()
         except (TokenValidationError, TelegramUnauthorizedError):
-            print(f"❌ Token yaroqsiz, bot o'tkazib yuborildi "
-                  f"(Clinic ID: {clinic_id})")
+            logger.error(
+                "Token yaroqsiz, bot o'tkazib yuborildi (Clinic ID: %s)",
+                clinic_id,
+            )
             continue
 
         # Klinikani botga biriktirish.
@@ -158,16 +194,13 @@ async def main():
 
         bots.append(bot)
 
-        print(
-            f"✅ Bot tayyor: {username} "
-            f"(Clinic ID: {clinic_id})"
-        )
+        logger.info("Bot tayyor: %s (Clinic ID: %s)", username, clinic_id)
 
     if not bots:
-        print("❌ Yaroqli tokenli bot topilmadi!")
+        logger.error("Yaroqli tokenli bot topilmadi!")
         return
 
-    print(f"\n🚀 {len(bots)} ta bot ishga tushmoqda...\n")
+    logger.info("%s ta bot ishga tushmoqda", len(bots))
 
     try:
         await dp.start_polling(*bots)
@@ -178,4 +211,5 @@ async def main():
 
 
 if __name__ == "__main__":
+    setup_logging("bot")
     asyncio.run(main())

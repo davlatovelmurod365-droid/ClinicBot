@@ -1,4 +1,4 @@
-
+import logging
 from aiogram import Router, F
 from aiogram.types import (
     Message,
@@ -16,6 +16,8 @@ from services.translation_service import (
     get_user_language,
     LOCALES,
 )
+
+logger = logging.getLogger(__name__)
 
 router = Router()
 
@@ -114,8 +116,8 @@ async def diagnostics_handler(message: Message):
     try:
         diagnostics = load_diagnostics(clinic_id)
 
-    except Exception as e:
-        print(f"Diagnostika ma'lumotlarini olish xatosi: {e}")
+    except Exception:
+        logger.exception("Diagnostika ma'lumotlarini olish xatosi")
 
         await message.answer(
             tr(
@@ -246,8 +248,8 @@ async def diagnostic_detail_handler(message: Message):
             )
         )
 
-    except Exception as e:
-        print(f"Diagnostika ma'lumotini chiqarish xatosi: {e}")
+    except Exception:
+        logger.exception("Diagnostika ma'lumotini chiqarish xatosi")
 
         await message.answer(
             tr(

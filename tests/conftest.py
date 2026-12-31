@@ -6,6 +6,7 @@ Haqiqiy klinika bazasiga hech narsa yozilmaydi va Telegram'ga ulanilmaydi.
 """
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import psycopg
@@ -33,6 +34,7 @@ os.environ["SECRET_KEY"] = "test-secret-key-for-automated-tests-only"
 os.environ["ENCRYPTION_KEY"] = Fernet.generate_key().decode()
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["SESSION_HTTPS_ONLY"] = "false"
+os.environ["LOG_DIR"] = tempfile.mkdtemp(prefix="clinicbot_logs_")
 
 import database  # noqa: E402
 from auth import pwd_context  # noqa: E402

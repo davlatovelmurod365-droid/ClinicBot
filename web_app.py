@@ -1,17 +1,19 @@
 
 import logging
+import uuid
 from urllib.parse import urlsplit
 
 import psycopg
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import RedirectResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from config import BASE_DIR, SECRET_KEY, SESSION_HTTPS_ONLY
 from auth import get_admin_by_id
+from logging_setup import setup_audit_log, setup_logging
 from web_templates import templates
 
 
@@ -31,7 +33,11 @@ from routers.admins import router as admins_router
 from routers.clinic_settings import router as clinic_settings_router
 
 
+setup_logging("panel")
+setup_audit_log()
+
 logger = logging.getLogger(__name__)
+audit = logging.getLogger("audit")
 
 # API hujjatlari (/docs) hammaga ochiq bo'lmasligi uchun o'chirilgan.
 app = FastAPI(
@@ -81,12 +87,7 @@ async def admin_security_middleware(request, call_next):
     except Exception as e:
         logger.error("Admin tekshirishda DB xatosi: %s", type(e).__name__)
 
-        return JSONResponse(
-            status_code=503,
-            content={
-                "detail": "Ma'lumotlar bazasi vaqtincha ishlamayapti."
-            }
-        )
+        return error_page(request, 503, DB_DOWN_MESSAGE)
 
     if not admin or not admin[6]:
         request.session.clear()
@@ -106,7 +107,18 @@ async def admin_security_middleware(request, call_next):
     # Joriy admin ma'lumotlarini requestga biriktirish
     request.state.admin = admin
 
-    return await call_next(request)
+    response = await call_next(request)
+
+    # Harakatlar jurnali: kim, qachon, qaysi yozuvda nima qildi.
+    # Formadagi qiymatlar (bemor ma'lumoti, parol) yozilmaydi.
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        audit.info(
+            "admin_id=%s login=%s klinika=%s %s natija=%s",
+            admin[0], admin[3], admin[1] or "platforma",
+            path, response.status_code,
+        )
+
+    return response
 
 
 # =========================
@@ -134,6 +146,7 @@ async def request_guard_middleware(request, call_next):
         request.method not in ("GET", "HEAD", "OPTIONS")
         and not is_same_site_request(request)
     ):
+        logger.warning("Begona saytdan so'rov rad etildi: %s", request.url.path)
         response = PlainTextResponse(
             "So'rov rad etildi: u boshqa saytdan yuborilgan.",
             status_code=403
@@ -155,6 +168,11 @@ async def request_guard_middleware(request, call_next):
 # =========================
 # XATOLIK SAHIFALARI
 # =========================
+
+DB_DOWN_MESSAGE = (
+    "Ma'lumotlar bazasi vaqtincha ishlamayapti. Birozdan keyin urinib ko'ring."
+)
+
 
 def error_page(request, status_code, message):
     return templates.TemplateResponse(
@@ -204,6 +222,30 @@ async def related_error(request, error):
         request, 409,
         "Amal bajarilmadi: bu yozuvga boshqa ma'lumotlar bog'langan "
         "yoki tanlangan klinika mavjud emas."
+    )
+
+
+@app.exception_handler(psycopg.OperationalError)
+async def database_down_error(request, error):
+    logger.error("Bazaga ulanib bo'lmadi: %s", request.url.path)
+    return error_page(request, 503, DB_DOWN_MESSAGE)
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request, error):
+    """
+    Kutilmagan xato: foydalanuvchi faqat xato raqamini ko'radi,
+    to'liq tafsilot shu raqam bilan logs/panel.log ga yoziladi.
+    """
+    code = uuid.uuid4().hex[:8]
+    logger.error(
+        "Xato raqami %s: %s %s", code, request.method, request.url.path,
+        exc_info=error,
+    )
+    return error_page(
+        request, 500,
+        f"Kutilmagan xato yuz berdi. Xato raqami: {code}. "
+        "Uni platforma administratoriga ayting."
     )
 
 

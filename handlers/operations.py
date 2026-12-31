@@ -1,4 +1,4 @@
-
+import logging
 from decimal import Decimal, InvalidOperation
 
 from aiogram import Router, F
@@ -16,6 +16,8 @@ from services.translation_service import (
     get_text_filter,
     get_user_language,
 )
+
+logger = logging.getLogger(__name__)
 
 router = Router()
 
@@ -197,8 +199,8 @@ async def operations_handler(message: Message):
     try:
         operations = load_operations(clinic_id)
 
-    except Exception as e:
-        print(f"Operatsiyalarni olish xatosi: {e}")
+    except Exception:
+        logger.exception("Operatsiyalarni olish xatosi")
 
         await message.answer(
             tr(
@@ -265,8 +267,8 @@ async def operation_category_handler(message: Message):
     try:
         operations = load_operations(clinic_id)
 
-    except Exception as e:
-        print(f"Operatsiya kategoriyasini olish xatosi: {e}")
+    except Exception:
+        logger.exception("Operatsiya kategoriyasini olish xatosi")
 
         await message.answer(
             tr(
@@ -344,8 +346,8 @@ async def operation_detail_handler(message: Message):
     try:
         operations = load_operations(clinic_id)
 
-    except Exception as e:
-        print(f"Operatsiyalarni olish xatosi: {e}")
+    except Exception:
+        logger.exception("Operatsiyalarni olish xatosi")
 
         await message.answer(
             tr(
@@ -455,8 +457,8 @@ async def back_to_categories(message: Message):
     try:
         operations = load_operations(clinic_id)
 
-    except Exception as e:
-        print(f"Kategoriyalarni olish xatosi: {e}")
+    except Exception:
+        logger.exception("Kategoriyalarni olish xatosi")
 
         await message.answer(
             tr(

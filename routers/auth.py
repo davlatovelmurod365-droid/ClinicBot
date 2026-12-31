@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Form
 from starlette.requests import Request
 from fastapi.responses import RedirectResponse
@@ -6,6 +8,8 @@ from web_templates import templates
 from auth import authenticate_admin
 import login_guard
 
+
+audit = logging.getLogger("audit")
 
 router = APIRouter()
 
@@ -49,6 +53,9 @@ def login(
 
     if admin is None:
         login_guard.add_failure(ip, username)
+        # Login maydoniga adashib parol yozilishi mumkin, shuning uchun
+        # kiritilgan qiymat jurnalga tushmaydi.
+        audit.info("KIRISH RAD ETILDI ip=%s", ip)
 
         return templates.TemplateResponse(
             request=request,
@@ -60,6 +67,7 @@ def login(
         )
 
     login_guard.reset(ip, username)
+    audit.info("KIRDI admin_id=%s login=%s ip=%s", admin[0], admin[3], ip)
 
     # Eski sessionni tozalash
     request.session.clear()

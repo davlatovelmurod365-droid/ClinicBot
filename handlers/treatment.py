@@ -1,4 +1,4 @@
-
+import logging
 from decimal import Decimal
 
 from aiogram import Router, F
@@ -16,6 +16,8 @@ from services.translation_service import (
     get_text_filter,
     get_user_language,
 )
+
+logger = logging.getLogger(__name__)
 
 router = Router()
 
@@ -133,8 +135,8 @@ async def treatment_handler(message: Message):
     try:
         treatments = load_treatment(clinic_id)
 
-    except Exception as e:
-        print(f"Muolajalarni olish xatosi: {e}")
+    except Exception:
+        logger.exception("Muolajalarni olish xatosi")
 
         await message.answer(
             tr(
@@ -270,8 +272,8 @@ async def treatment_detail_handler(message: Message):
             )
         )
 
-    except Exception as e:
-        print(f"Muolaja ma'lumotini chiqarish xatosi: {e}")
+    except Exception:
+        logger.exception("Muolaja ma'lumotini chiqarish xatosi")
 
         await message.answer(
             tr(

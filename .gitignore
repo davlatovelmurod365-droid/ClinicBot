@@ -20,6 +20,8 @@ __pycache__/
 
 # Log va vaqtinchalik fayllar
 *.log
+*.log.*
+logs/
 *.tmp
 *.bak
 *.backup

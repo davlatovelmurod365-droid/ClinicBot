@@ -130,6 +130,7 @@ TEXTS = {
     "price": "Narxi",
     "section_empty": "Hozircha bu bo'limda ma'lumot mavjud emas.",
     "choose_item": "Keraklisini tanlang:",
+    "unexpected_error": "⚠️ Xatolik yuz berdi. Birozdan keyin qayta urinib ko'ring yoki /start ni bosing.",
     "load_error": "Ma'lumotni yuklashda xatolik yuz berdi. Keyinroq urinib ko'ring.",
     "item_not_found": "Bu ma'lumot topilmadi yoki o'chirilgan.",
     "no_info": "Ma'lumot kiritilmagan",
