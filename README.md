@@ -107,7 +107,9 @@ Copy `.env.example` to `.env` and enter your own configuration values.
 
 ### 7. Run the application
 
-Create the tables in an empty database first: `psql -d your_database -f db/schema.sql`
+Create the tables in an empty database first: `psql -d your_database -f db/schema.sql`,
+then apply the changes: `python migrate.py apply your_database`.
+Without arguments `python migrate.py` only shows what is pending.
 
 Admin panel (http://127.0.0.1:8000):
 
@@ -154,6 +156,10 @@ Tests use a separate database named `clinicbot_test`, never the real one.
 pip install -r requirements-dev.txt
 python -m pytest
 ```
+
+### 12. Deployment
+
+See [deploy/README.md](deploy/README.md).
 
 ## Project Status
 

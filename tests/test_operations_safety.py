@@ -175,3 +175,35 @@ def test_unreadable_schedule_is_rejected(login, db):
     form.update(working_days="Dushanba – Juma", working_hours="ertalab")
     assert "Ish vaqti" in client.post("/doctors/add", data=form).text
     assert db.execute("SELECT count(*) FROM doctors WHERE clinic_id=1").fetchone()[0] == 1
+
+
+def test_migrations_and_restricted_user(db):
+    import psycopg
+    import migrate
+
+    assert migrate.pending_migrations(db) == []
+    assert migrate.apply_migrations(db) == []      # ikkinchi marta hech narsa qilmaydi
+    with pytest.raises(SystemExit):
+        migrate.main(["apply", "boshqa_baza"])
+
+    doctor_b = db.execute("SELECT id FROM doctors WHERE clinic_id=2").fetchone()[0]
+    insert = ("INSERT INTO appointments (clinic_id, doctor_id, patient_telegram_id, patient_name, "
+              "appointment_date, appointment_time, consultation_price, status) "
+              "VALUES (%s, %s, 1, 'x', CURRENT_DATE, '10:00', 1, %s)")
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        db.execute(insert, (1, doctor_b, "pending"))
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute(insert, (2, doctor_b, "nomalum"))
+
+    # Rol faqat shu tranzaksiyada yashaydi, oxirida bekor qilinadi.
+    with db.transaction(force_rollback=True):
+        script = migrate.FOLDER.parents[1] / "deploy" / "restricted_user.sql"
+        role = f"clinicbot_app_{db.info.backend_pid}"
+        db.execute(script.read_text(encoding="utf-8").replace("clinicbot_app", role))
+        db.execute(f"SET LOCAL ROLE {role}")
+        db.execute(insert, (2, doctor_b, "pending"))
+        assert db.execute("DELETE FROM appointments").rowcount == 1
+        for forbidden in ("DROP TABLE payments", "ALTER TABLE doctors ADD x int",
+                          "CREATE TABLE x (y int)", "DELETE FROM schema_migrations"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
+                db.execute(forbidden)

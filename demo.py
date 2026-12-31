@@ -21,6 +21,8 @@ import psycopg
 from dotenv import load_dotenv
 from psycopg import sql
 
+from migrate import apply_migrations
+
 ROOT = Path(__file__).resolve().parent
 DEMO_DB = "clinicbot_demo"
 CLINIC_ID = 1
@@ -56,6 +58,7 @@ def create_demo_database(name=DEMO_DB):
         with connect(name) as connection:
             connection.execute(schema)
             connection.execute("SET search_path TO public")
+            apply_migrations(connection)
             fill_demo_data(connection)
     except Exception:
         # Yarim to'lgan baza keyingi ishga tushirishga xalaqit bermasin.

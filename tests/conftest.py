@@ -37,6 +37,7 @@ os.environ["SESSION_HTTPS_ONLY"] = "false"
 os.environ["LOG_DIR"] = tempfile.mkdtemp(prefix="clinicbot_logs_")
 
 import database  # noqa: E402
+import migrate  # noqa: E402
 from auth import pwd_context  # noqa: E402
 
 PASSWORD = "Test-parol-123"
@@ -61,6 +62,7 @@ def db():
     ) as connection:
         name = connection.execute("SELECT current_database()").fetchone()[0]
         assert name.endswith("_test")
+        migrate.apply_migrations(connection)
         connection.execute(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE")
         for clinic_id, clinic_name in ((1, "Klinika A"), (2, "Klinika B")):
             connection.execute(

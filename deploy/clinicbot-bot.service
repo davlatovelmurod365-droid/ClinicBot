@@ -1,0 +1,20 @@
+[Unit]
+Description=ClinicBot Telegram bots
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=clinicbot
+WorkingDirectory=/opt/clinicbot
+ExecStart=/opt/clinicbot/.venv/bin/python main.py
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/clinicbot/logs /opt/clinicbot/backups
+
+[Install]
+WantedBy=multi-user.target
